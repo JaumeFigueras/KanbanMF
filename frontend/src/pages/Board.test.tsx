@@ -1280,7 +1280,12 @@ describe('Board', () => {
       socket.receive({ type: 'card_moved', board_id: 'board-1', list_id: 'list-1', origin_client_id: null })
       socket.receive({ type: 'card_moved', board_id: 'board-1', list_id: 'list-2', origin_client_id: null })
 
-      await waitFor(() => expect(within(column('Doing')).getByText('Homepage layout')).toBeInTheDocument())
+      // Each list fetches its cards on its own notification: until both have
+      // answered, the card can be in both columns.
+      await waitFor(() => {
+        expect(within(column('Doing')).getByText('Homepage layout')).toBeInTheDocument()
+        expect(within(column('To do')).queryByText('Homepage layout')).not.toBeInTheDocument()
+      })
       expect(cardBox('Homepage layout')).toHaveStyle({ borderColor: '#4CAF50' })
     })
   })
