@@ -39,8 +39,8 @@ abilities to manage small and medium projects. The functionality that has been i
   and with no end date) from every board the user can see, grouped by board and list.
 - **Time tracker**: A private log of the time each user spends on cards, reached from the timer icon in the top
   bar. Start and end a task with one click (only one runs at a time, and a task started within five minutes of
-  the previous one ending picks up exactly where it ended), or add and edit entries by hand, each with an optional
-  comment. Entries keep a copy of the board name, card name and labels, so renaming, archiving or deleting the
+  the previous one ending picks up exactly where it ended), pause it for a break and continue it afterwards, or add
+  and edit entries by hand, each with an optional comment. Entries keep a copy of the board name, card name and labels, so renaming, archiving or deleting the
   card doesn't change past records. Entries can be filtered by year and month, show per-day and period totals,
   warn about overlaps, and can be exported to CSV. Boards and lists are offered most-used first.
 - **Claude (MCP server)**: Claude, Anthropic's AI assistant, can connect to KanbanMF over the Model Context

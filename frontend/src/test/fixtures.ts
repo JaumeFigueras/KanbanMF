@@ -139,6 +139,7 @@ export function makeTimeEntry(overrides: Partial<TimeEntryRead> = {}): TimeEntry
     card_name: 'Homepage layout',
     labels: [],
     comment: null,
+    paused: false,
     created_at: CREATED,
     updated_at: CREATED,
     ...overrides,

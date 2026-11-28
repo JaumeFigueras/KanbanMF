@@ -36,6 +36,29 @@ If you start a task within five minutes of ending the previous one, it is
 recorded as starting exactly when the previous one ended. The moment spent
 switching between tasks is not left as a gap.
 
+Pausing a task
+--------------
+
+Taking a break? Click :guilabel:`Pause`, between the clock and
+:guilabel:`End`. The task ends there and its time is recorded, but it stays
+at the top of the page under :guilabel:`Paused`, its clock standing still.
+
+When you are back, click :guilabel:`Continue`. The same task starts again as
+a new entry, with the same card, labels and comment, even if the card was
+renamed or archived during the break, and its clock starts from zero. Each
+stretch of work between breaks is a row of its own in the table, and the
+breaks aren't counted. :guilabel:`Continue` always starts the clock when you
+click it, even a minute after the pause: the five-minute rule above is for
+switching tasks, not for breaks.
+
+A pause lasts until you continue it, even if you leave the page, reload it or
+open the time tracker on another device. If you won't go back to the task,
+click :guilabel:`End`: the pause is over, and the time recorded stays as it
+is. Starting another task ends the pause too.
+
+If a pause or a continue fails, a message at the bottom of the page says so,
+as for :guilabel:`End`, and nothing changes: click the button again.
+
 Adding an entry afterwards
 --------------------------
 

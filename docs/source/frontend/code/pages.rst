@@ -54,8 +54,9 @@ in ``src/App.tsx`` (see :doc:`../stack`). All API paths below are under
    they follow the page's own language switch, which loads nothing again.
 
 ``TimeTracker`` — ``/time-tracker``
-   The running task, the year/month filter, the table of entries grouped by
-   day with totals and overlap warnings, the start/add/edit/delete dialogs,
+   The running task, or the paused one, with Pause or Continue and End; the
+   year/month filter; the table of entries grouped by day with totals and
+   overlap warnings; the start/add/edit/delete dialogs;
    and the CSV export, built in the browser from the rows on screen. Uses
    ``/time-entries`` and its sub-routes.
 

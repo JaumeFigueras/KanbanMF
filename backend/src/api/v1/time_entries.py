@@ -131,6 +131,16 @@ async def _get_running(user: User, db: AsyncSession) -> TimeEntry | None:
     return result.scalar_one_or_none()
 
 
+async def _get_paused(user: User, db: AsyncSession) -> TimeEntry | None:
+    result = await db.execute(
+        select(TimeEntry).where(
+            TimeEntry.user_id == user.id,
+            TimeEntry.paused.is_(True),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
 @router.get("", response_model=list[TimeEntryRead])
 async def list_time_entries(
     date_from: datetime | None = Query(default=None, alias="from"),
@@ -142,9 +152,9 @@ async def list_time_entries(
 
     ``from``/``to`` are instants (the frontend turns the year/month filters
     into a half-open range in the viewer's own timezone, so no timezone
-    guessing happens here). The running entry is always included, whatever
-    the filter: it belongs to the bar at the top of the page, not to the
-    filtered table.
+    guessing happens here). The running entry and the paused one are always
+    included, whatever the filter: they belong to the bar at the top of the
+    page, not to the filtered table.
     """
     stmt = select(TimeEntry).where(TimeEntry.user_id == current_user.id)
     if date_from is not None:
@@ -155,9 +165,9 @@ async def list_time_entries(
     entries = list(result.scalars().all())
 
     if date_from is not None or date_to is not None:
-        running = await _get_running(current_user, db)
-        if running is not None and all(e.id != running.id for e in entries):
-            entries.insert(0, running)
+        for extra in (await _get_paused(current_user, db), await _get_running(current_user, db)):
+            if extra is not None and all(e.id != extra.id for e in entries):
+                entries.insert(0, extra)
 
     return [TimeEntryRead.model_validate(e) for e in entries]
 
@@ -285,6 +295,9 @@ async def start_time_entry(
 
     The start is snapped back to the previous task's end when that was only
     moments ago — see :func:`_start_time_for`.
+
+    Starting another task also ends a pause, as End would: the paused entry
+    stays as recorded, no longer paused.
     """
     if await _get_running(current_user, db) is not None:
         raise HTTPException(
@@ -295,6 +308,9 @@ async def start_time_entry(
     board_name, card_name, labels = await _card_snapshot(
         body.board_id, body.list_id, body.card_id, current_user, db
     )
+    paused = await _get_paused(current_user, db)
+    if paused is not None:
+        paused.paused = False
     entry = TimeEntry(
         user_id=current_user.id,
         started_at=await _start_time_for(current_user, db),
@@ -319,7 +335,33 @@ async def stop_time_entry(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> TimeEntryRead:
-    """Stop the running entry, ending it now."""
+    """Stop the running entry, ending it now.
+
+    On a paused entry — End during a pause — only the pause is over: the
+    entry already ended when it was paused, and its times stay as they are.
+    """
+    entry = await _get_own_entry(entry_id, current_user, db)
+    if entry.paused:
+        entry.paused = False
+    elif entry.ended_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This time entry has already ended.",
+        )
+    else:
+        entry.ended_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(entry)
+    return TimeEntryRead.model_validate(entry)
+
+
+@router.post("/{entry_id}/pause", response_model=TimeEntryRead)
+async def pause_time_entry(
+    entry_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> TimeEntryRead:
+    """Pause the running entry: end it now, marked paused for Continue."""
     entry = await _get_own_entry(entry_id, current_user, db)
     if entry.ended_at is not None:
         raise HTTPException(
@@ -327,9 +369,56 @@ async def stop_time_entry(
             detail="This time entry has already ended.",
         )
     entry.ended_at = datetime.now(timezone.utc)
+    entry.paused = True
     await db.commit()
     await db.refresh(entry)
     return TimeEntryRead.model_validate(entry)
+
+
+@router.post(
+    "/{entry_id}/continue", response_model=TimeEntryRead, status_code=status.HTTP_201_CREATED
+)
+async def continue_time_entry(
+    entry_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> TimeEntryRead:
+    """Continue a paused entry: start a copy of it, from now, and end the pause.
+
+    The copy is taken from the entry, not from the card, so it works even if
+    the card was renamed, archived or deleted during the break. It starts
+    now, never snapped back to the pause's end as :func:`start_time_entry`
+    would within a few minutes: the break is the point.
+    """
+    entry = await _get_own_entry(entry_id, current_user, db)
+    if not entry.paused:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This time entry isn't paused.",
+        )
+    if await _get_running(current_user, db) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another time entry is already running.",
+        )
+
+    entry.paused = False
+    continued = TimeEntry(
+        user_id=current_user.id,
+        started_at=datetime.now(timezone.utc),
+        ended_at=None,
+        board_id=entry.board_id,
+        list_id=entry.list_id,
+        card_id=entry.card_id,
+        board_name=entry.board_name,
+        card_name=entry.card_name,
+        labels=list(entry.labels),
+        comment=entry.comment,
+    )
+    db.add(continued)
+    await db.commit()
+    await db.refresh(continued)
+    return TimeEntryRead.model_validate(continued)
 
 
 @router.post("", response_model=TimeEntryRead, status_code=status.HTTP_201_CREATED)

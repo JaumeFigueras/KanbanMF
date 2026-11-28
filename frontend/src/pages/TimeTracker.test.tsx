@@ -57,8 +57,8 @@ function fixClock(at = NOW) {
   vi.setSystemTime(new Date(at))
 }
 
-// The strip above the table, which shows the entry being tracked.
-const strip = () => screen.getByText(/^(Currently tracking|No task is being tracked right now\.)$/).closest<HTMLElement>('.MuiPaper-root')!
+// The strip above the table, which shows the entry being tracked, or paused.
+const strip = () => screen.getByText(/^(Currently tracking|Paused|No task is being tracked right now\.)$/).closest<HTMLElement>('.MuiPaper-root')!
 const table = () => screen.getByRole('table')
 
 // The table's rows below its header, each as its cells' texts: a day's row
@@ -281,6 +281,349 @@ describe('TimeTracker', () => {
       await user.click(within(message).getByRole('button', { name: 'Close' }))
 
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    })
+  })
+
+  describe('pausing the entry being tracked', () => {
+    const PAUSE = '/api/v1/time-entries/:entryId/pause'
+    const CONTINUE = '/api/v1/time-entries/:entryId/continue'
+    // Paused at NOW, after an hour and a half, and the same once the pause is
+    // over.
+    const PAUSED = { ...TRACKING, ended_at: NOW, paused: true }
+    const UNPAUSED = { ...PAUSED, paused: false }
+    // Its copy, continued a quarter of an hour after the pause, at 11:45 in
+    // Madrid.
+    const LATER = '2026-01-16T10:45:00Z'
+    const CONTINUED = { ...TRACKING, id: 'entry-9', started_at: LATER }
+    const PAUSE_FAILED = 'The task "Homepage layout" couldn\'t be paused. Please try again.'
+    const CONTINUE_FAILED = 'The task "Homepage layout" couldn\'t be continued. Please try again.'
+
+    const inStrip = (name: string) => within(strip()).queryByRole('button', { name })
+
+    it('offers Pause in the strip, between its time and End, and only there', async () => {
+      fixClock()
+      entriesServer([TRACKING, FOOTER])
+      renderAs()
+      const time = await screen.findByText('1:30:00')
+
+      const pause = inStrip('Pause')!
+      expect(pause).toBeEnabled()
+      expect(time.compareDocumentPosition(pause) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(pause.compareDocumentPosition(inStrip('End')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.getAllByRole('button', { name: 'Pause' })).toEqual([pause])
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+    })
+
+    it('offers neither Pause nor Continue when nothing is being tracked', async () => {
+      entriesServer([FOOTER])
+      renderAs()
+      await screen.findByText('Footer links')
+
+      expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+    })
+
+    it('pauses it: ended now and among the recorded entries, still in the strip as paused, Continue in place of Pause', async () => {
+      fixClock()
+      const server = entriesServer([TRACKING, FOOTER])
+      const paused = fakeEndpoint('post', PAUSE, () => HttpResponse.json(PAUSED))
+      const { user } = renderAs()
+      await screen.findByText('1:30:00')
+      server.update([PAUSED, FOOTER])
+
+      await user.click(inStrip('Pause')!)
+
+      expect(await screen.findByText('Paused')).toBeInTheDocument()
+      const shown = within(strip())
+      expect(paused.requests.map((r) => r.url.pathname)).toEqual(['/api/v1/time-entries/entry-1/pause'])
+      expect(shown.getByText('Homepage layout')).toBeInTheDocument()
+      expect(shown.getByText('Website redesign · 16/01/2026, 10:00')).toBeInTheDocument()
+      expect(shown.getByText('Client call')).toBeInTheDocument()
+      expect(shown.getByText('Design')).toBeInTheDocument()
+      expect(shown.getByText('1:30:00')).toBeInTheDocument()
+      expect(inStrip('Continue')).toBeEnabled()
+      expect(inStrip('Pause')).not.toBeInTheDocument()
+      expect(entryRow('Homepage layout')).toHaveTextContent('1:30')
+      await waitFor(() => expect(server.loads()).toBe(2))
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('shows a pause found on loading, as after a reload: its time stopped, with Continue, both End buttons and Start', async () => {
+      fixClock()
+      entriesServer([PAUSED, FOOTER])
+      renderAs()
+
+      expect(await screen.findByText('Paused')).toBeInTheDocument()
+      expect(within(strip()).getByText('Homepage layout')).toBeInTheDocument()
+      expect(entryRow('Homepage layout')).toHaveTextContent('1:30')
+      expect(inStrip('Continue')).toBeEnabled()
+      expect(endsDisabled()).toEqual([false, false])
+      expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+
+      // A second later by the clock, a second and more of real time on.
+      vi.setSystemTime(new Date('2026-01-16T10:30:05Z'))
+      await new Promise((resolve) => setTimeout(resolve, 1100))
+
+      expect(within(strip()).getByText('1:30:00')).toBeInTheDocument()
+    })
+
+    it('continues it: a copy tracked from now, its time ticking from 0:00:00, Pause back in place of Continue', async () => {
+      fixClock(LATER)
+      const server = entriesServer([PAUSED, FOOTER])
+      const continued = fakeEndpoint('post', CONTINUE, () => HttpResponse.json(CONTINUED, { status: 201 }))
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+      server.update([CONTINUED, UNPAUSED, FOOTER])
+
+      await user.click(inStrip('Continue')!)
+
+      expect(await within(strip()).findByText('Currently tracking')).toBeInTheDocument()
+      expect(continued.requests.map((r) => r.url.pathname)).toEqual(['/api/v1/time-entries/entry-1/continue'])
+      expect(within(strip()).getByText('0:00:00')).toBeInTheDocument()
+      expect(within(strip()).getByText('Website redesign · 16/01/2026, 11:45')).toBeInTheDocument()
+      expect(inStrip('Pause')).toBeEnabled()
+      expect(inStrip('Continue')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+      // The stretch before the pause stays recorded.
+      expect(entryRow('Homepage layout')).toHaveTextContent('1:30')
+      await waitFor(() => expect(server.loads()).toBe(2))
+
+      vi.setSystemTime(new Date('2026-01-16T10:45:05Z'))
+
+      expect(await within(strip()).findByText('0:00:05')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['bar', 0],
+      ['strip above the table', 1],
+    ])('ends a pause from the %s, leaving its entry as it was', async (_where, index) => {
+      fixClock()
+      const server = entriesServer([PAUSED, FOOTER])
+      const stopped = fakeEndpoint('post', STOP, () => HttpResponse.json(UNPAUSED))
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+      server.update([UNPAUSED, FOOTER])
+
+      await user.click(screen.getAllByRole('button', { name: 'End' })[index])
+
+      expect(await within(strip()).findByText('No task is being tracked right now.')).toBeInTheDocument()
+      expect(stopped.requests.map((r) => r.url.pathname)).toEqual(['/api/v1/time-entries/entry-1/stop'])
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'End' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+      expect(entryRow('Homepage layout')).toHaveTextContent('1:30')
+      await waitFor(() => expect(server.loads()).toBe(2))
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('ends a pause when another task is started: once that one ends, nothing is left paused', async () => {
+      fixClock()
+      const NEXT = makeTimeEntry({ id: 'entry-10', card_name: 'Contact form', started_at: NOW, ended_at: null })
+      const server = entriesServer([PAUSED, FOOTER])
+      fakeCardChoices()
+      fakeEndpoint('get', '/api/v1/time-entries/last-end', () => HttpResponse.json(null))
+      fakeEndpoint('post', '/api/v1/time-entries/start', () => HttpResponse.json(NEXT, { status: 201 }))
+      fakeEndpoint('post', STOP, () => HttpResponse.json({ ...NEXT, ended_at: LATER }))
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+      server.update([NEXT, UNPAUSED, FOOTER])
+
+      await user.click(screen.getByRole('button', { name: 'Start' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Start Tracking' })
+      await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Card' })).toHaveTextContent('Homepage layout'))
+      await user.click(within(dialog).getByRole('button', { name: 'Start' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(await within(strip()).findByText('Contact form')).toBeInTheDocument()
+      // What the page shows next is its own doing, not a fresh load's.
+      server.hold()
+      await user.click(inStrip('End')!)
+
+      expect(await within(strip()).findByText('No task is being tracked right now.')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+    })
+
+    it('ends a pause when its entry is deleted from the table', async () => {
+      fixClock()
+      entriesServer([PAUSED, FOOTER])
+      fakeEndpoint('delete', '/api/v1/time-entries/:entryId')
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+
+      await user.click(within(entryRow('Homepage layout')).getByRole('button', { name: 'Delete entry' }))
+      await user.click(within(await screen.findByRole('dialog', { name: 'Delete time entry?' })).getByRole('button', { name: 'Delete' }))
+
+      expect(await within(strip()).findByText('No task is being tracked right now.')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
+    })
+
+    it('keeps the pause when its entry is edited, and shows the change in the strip', async () => {
+      fixClock()
+      const EDITED = { ...PAUSED, comment: 'Client call, then notes' }
+      const server = entriesServer([PAUSED, FOOTER])
+      fakeEndpoint('patch', '/api/v1/time-entries/:entryId', () => HttpResponse.json(EDITED))
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+      server.update([EDITED, FOOTER])
+
+      await user.click(within(entryRow('Homepage layout')).getByRole('button', { name: 'Edit entry' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Time Entry' })
+      await user.clear(within(dialog).getByRole('textbox', { name: 'Comment' }))
+      await user.paste('Client call, then notes')
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+      expect(await within(strip()).findByText('Client call, then notes')).toBeInTheDocument()
+      expect(within(strip()).getByText('Paused')).toBeInTheDocument()
+      expect(inStrip('Continue')).toBeEnabled()
+      await waitFor(() => expect(server.loads()).toBe(2))
+    })
+
+    it('shows a pause from another month in the strip, but not in the table or its total', async () => {
+      fixClock()
+      // 22:00 to 23:30 in Madrid on 31 December, while January is shown: the
+      // server sends the paused entry whatever the month.
+      const DECEMBER = { ...PAUSED, started_at: '2025-12-31T21:00:00Z', ended_at: '2025-12-31T22:30:00Z' }
+      entriesServer([DECEMBER, FOOTER])
+      renderAs()
+
+      expect(await screen.findByText('Paused')).toBeInTheDocument()
+      expect(within(strip()).getByText('Homepage layout')).toBeInTheDocument()
+      expect(within(strip()).getByText('1:30:00')).toBeInTheDocument()
+      expect(within(table()).queryByText('Homepage layout')).not.toBeInTheDocument()
+      expect(screen.getByText('1 entry · 1:00 total')).toBeInTheDocument()
+    })
+
+    it('disables Pause and both End buttons while pausing is on its way, so a double click pauses once', async () => {
+      fixClock()
+      const server = entriesServer([TRACKING, FOOTER])
+      const held = heldAnswer(() => HttpResponse.json(PAUSED))
+      const paused = fakeEndpoint('post', PAUSE, held.answer)
+      const { user } = renderAs()
+      await screen.findByText('1:30:00')
+      server.update([PAUSED, FOOTER])
+
+      await user.dblClick(inStrip('Pause')!)
+
+      await waitFor(() => expect(paused.requests).toHaveLength(1))
+      expect(inStrip('Pause')).toBeDisabled()
+      expect(endsDisabled()).toEqual([true, true])
+      held.release()
+
+      expect(await screen.findByText('Paused')).toBeInTheDocument()
+      await waitFor(() => expect(server.loads()).toBe(2))
+      expect(paused.requests).toHaveLength(1)
+    })
+
+    it('disables Continue, both End buttons and Start while continuing is on its way, so a double click continues once', async () => {
+      fixClock(LATER)
+      const server = entriesServer([PAUSED, FOOTER])
+      const held = heldAnswer(() => HttpResponse.json(CONTINUED, { status: 201 }))
+      const continued = fakeEndpoint('post', CONTINUE, held.answer)
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+      server.update([CONTINUED, UNPAUSED, FOOTER])
+
+      await user.dblClick(inStrip('Continue')!)
+
+      await waitFor(() => expect(continued.requests).toHaveLength(1))
+      expect(inStrip('Continue')).toBeDisabled()
+      expect(endsDisabled()).toEqual([true, true])
+      expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+      held.release()
+
+      expect(await within(strip()).findByText('Currently tracking')).toBeInTheDocument()
+      await waitFor(() => expect(server.loads()).toBe(2))
+      expect(continued.requests).toHaveLength(1)
+    })
+
+    it("says it couldn't be paused when the connection drops, and keeps it running, Pause offered again", async () => {
+      fixClock()
+      const server = entriesServer([TRACKING, FOOTER])
+      fakeEndpoint('post', PAUSE, DROPPED)
+      const { user } = renderAs()
+      await screen.findByText('1:30:00')
+
+      await user.click(inStrip('Pause')!)
+
+      expect(await failure()).toHaveTextContent(PAUSE_FAILED)
+      expect(within(strip()).getByText('Currently tracking')).toBeInTheDocument()
+      expect(inStrip('Pause')).toBeEnabled()
+      expect(endsDisabled()).toEqual([false, false])
+      expect(server.loads()).toBe(1)
+    })
+
+    it("says it couldn't be paused when it was ended elsewhere meanwhile, and shows it ended once the month is fetched again", async () => {
+      fixClock()
+      const server = entriesServer([TRACKING, FOOTER])
+      fakeEndpoint('post', PAUSE, () => HttpResponse.json({ detail: 'This time entry has already ended.' }, { status: 409 }))
+      const { user } = renderAs()
+      await screen.findByText('1:30:00')
+      // Ended at 11:00 in Madrid, from another tab.
+      server.update([{ ...TRACKING, ended_at: '2026-01-16T10:00:00Z' }, FOOTER])
+
+      await user.click(inStrip('Pause')!)
+
+      expect(await failure()).toHaveTextContent(PAUSE_FAILED)
+      expect(await within(strip()).findByText('No task is being tracked right now.')).toBeInTheDocument()
+      expect(entryRow('Homepage layout')).toHaveTextContent('1:00')
+    })
+
+    it("says it couldn't be continued when the connection drops, and keeps it paused, Continue offered again", async () => {
+      const server = entriesServer([PAUSED, FOOTER])
+      fakeEndpoint('post', CONTINUE, DROPPED)
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+
+      await user.click(inStrip('Continue')!)
+
+      expect(await failure()).toHaveTextContent(CONTINUE_FAILED)
+      expect(within(strip()).getByText('Paused')).toBeInTheDocument()
+      expect(inStrip('Continue')).toBeEnabled()
+      expect(endsDisabled()).toEqual([false, false])
+      expect(server.loads()).toBe(1)
+    })
+
+    it("says it couldn't be continued when another task was started elsewhere, and shows that one once the month is fetched again", async () => {
+      const ELSEWHERE = makeTimeEntry({ id: 'entry-10', card_name: 'Contact form', started_at: LATER, ended_at: null })
+      const server = entriesServer([PAUSED, FOOTER])
+      fakeEndpoint('post', CONTINUE, () => HttpResponse.json({ detail: 'Another time entry is already running.' }, { status: 409 }))
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+      server.update([ELSEWHERE, UNPAUSED, FOOTER])
+
+      await user.click(inStrip('Continue')!)
+
+      expect(await failure()).toHaveTextContent(CONTINUE_FAILED)
+      expect(await within(strip()).findByText('Contact form')).toBeInTheDocument()
+      expect(within(strip()).getByText('Currently tracking')).toBeInTheDocument()
+      expect(inStrip('Pause')).toBeEnabled()
+    })
+
+    it("says a pause couldn't be ended when the connection drops, and keeps it paused", async () => {
+      entriesServer([PAUSED, FOOTER])
+      fakeEndpoint('post', STOP, DROPPED)
+      const { user } = renderAs()
+      await screen.findByText('Paused')
+
+      await user.click(inStrip('End')!)
+
+      expect(await failure()).toHaveTextContent(STOP_FAILED)
+      expect(within(strip()).getByText('Paused')).toBeInTheDocument()
+      expect(inStrip('Continue')).toBeEnabled()
+      expect(endsDisabled()).toEqual([false, false])
+    })
+
+    it.each([
+      ['being tracked', TRACKING, 'Comptant ara', 'Pausa'],
+      ['paused', PAUSED, 'En pausa', 'Continua'],
+    ])('names the entry %s and its button in Catalan', async (_case, entry, heading, button) => {
+      entriesServer([entry, FOOTER])
+      renderAs({ language_locale: 'ca_ES' })
+
+      expect(await screen.findByText(heading)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: button })).toBeEnabled()
     })
   })
 

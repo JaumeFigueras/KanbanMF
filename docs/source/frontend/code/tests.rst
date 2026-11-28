@@ -216,3 +216,11 @@ The test files
    changes nothing; a card Claude makes showing on the open board as
    ``TBR: …``; Deny sending ``access_denied`` back; an app revoked in
    Connected apps having its tokens refused.
+
+``test_time_tracker.py``
+   Pause and Continue, against the real backend: a pause outlasting a
+   reload, its clock standing still; Continue starting a copy of the paused
+   entry (card, labels and comment) from zero, at that moment rather than at
+   the pause's end, and End on it leaving two rows; a pause made on another
+   device found by a page opened later, and End on it leaving the entry as
+   it was, also on the server.

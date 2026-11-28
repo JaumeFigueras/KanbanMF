@@ -25,6 +25,7 @@ import {
   Download,
   Edit,
   ErrorOutlined,
+  Pause,
   PlayArrow,
   Stop,
 } from '@mui/icons-material'
@@ -79,15 +80,30 @@ export default function TimeTracker() {
   const [entryDialogOpen, setEntryDialogOpen] = useState(false)
   const [editingEntry, setEditingEntry] = useState<TimeEntryRead | null>(null)
   const [deletingEntry, setDeletingEntry] = useState<TimeEntryRead | null>(null)
-  // While the entry being tracked is being ended, both End buttons wait: a
-  // second click would ask again for one already ended, and be refused.
-  const [stopping, setStopping] = useState(false)
+  // While the entry in the strip is being ended, paused or continued, its
+  // buttons, both End buttons and Start wait: a second click would ask again
+  // for something already done, and be refused.
+  const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
   const running = useMemo(() => entries.find((e) => e.ended_at === null) ?? null, [entries])
+  // Ended by Pause, waiting for Continue. Nothing is paused while something
+  // runs: starting or continuing a task ends the pause.
+  const paused = useMemo(() => (running ? null : entries.find((e) => e.paused) ?? null), [entries, running])
+  // The entry the strip above the table shows.
+  const current = running ?? paused
   // The running entry lives in the strip above the table, not in it — the
-  // API returns it whatever the filter says, so it's filtered out here.
-  const recorded = useMemo(() => entries.filter((e) => e.ended_at !== null), [entries])
+  // API returns it whatever the filter says, so it's filtered out here. The
+  // paused one, which the API also returns whatever the filter, is recorded
+  // time: it's in the table too, if it started in the period shown.
+  const recorded = useMemo(() => {
+    const { from, to } = filterRange(year, month)
+    const shown = (e: TimeEntryRead) => {
+      const start = Date.parse(e.started_at)
+      return !e.paused || (start >= Date.parse(from) && start < Date.parse(to))
+    }
+    return entries.filter((e) => e.ended_at !== null && shown(e))
+  }, [entries, year, month])
 
   // Only the latest answer counts: changing the month quickly sends a request
   // per month, and an older one arriving last would show the wrong month's
@@ -203,32 +219,36 @@ export default function TimeTracker() {
     fetchYears()
   }
 
-  async function handleStop() {
-    if (!running) return
-    const entry = running
-    setStopping(true)
+  // End, Pause and Continue, on the entry in the strip. End on a paused
+  // entry only ends the pause; Continue answers with the new entry it starts.
+  async function changeCurrent(action: 'stop' | 'pause' | 'continue', failedKey: string) {
+    if (!current) return
+    const entry = current
+    setBusy(true)
     try {
-      const r = await apiFetch(`/api/v1/time-entries/${entry.id}/stop`, { method: 'POST' })
+      const r = await apiFetch(`/api/v1/time-entries/${entry.id}/${action}`, { method: 'POST' })
       if (!r.ok) {
-        // Refused: it may have been ended or deleted elsewhere meanwhile, and
-        // no notification would tell this page, so the month is fetched
-        // again rather than offering End on something gone.
-        setFailure(t('timeTracker.stopFailed', { name: entry.card_name }))
+        // Refused: it may have been ended, continued or deleted elsewhere
+        // meanwhile, and no notification would tell this page, so the month
+        // is fetched again rather than offering buttons on something gone.
+        setFailure(t(failedKey, { name: entry.card_name }))
         fetchEntries()
         return
       }
-      const stopped = await r.json() as TimeEntryRead
+      const changed = await r.json() as TimeEntryRead
       // A task started in a month the filter doesn't cover would vanish from
       // the table the moment it ends, so refetch rather than patch state.
-      replaceEntry(stopped)
+      replaceEntry(changed)
       fetchEntries()
     } catch {
-      // The connection dropped: as far as the page knows, it's still running.
-      setFailure(t('timeTracker.stopFailed', { name: entry.card_name }))
+      // The connection dropped: as far as the page knows, nothing changed.
+      setFailure(t(failedKey, { name: entry.card_name }))
     } finally {
-      setStopping(false)
+      setBusy(false)
     }
   }
+
+  const handleStop = () => changeCurrent('stop', 'timeTracker.stopFailed')
 
   function handleExport() {
     const header = [
@@ -285,7 +305,7 @@ export default function TimeTracker() {
             size="small"
             startIcon={<PlayArrow />}
             onClick={() => setStartOpen(true)}
-            disabled={running !== null}
+            disabled={running !== null || busy}
           >
             {t('timeTracker.start')}
           </Button>
@@ -295,7 +315,7 @@ export default function TimeTracker() {
             size="small"
             startIcon={<Stop />}
             onClick={handleStop}
-            disabled={running === null || stopping}
+            disabled={current === null || busy}
           >
             {t('timeTracker.end')}
           </Button>
@@ -361,45 +381,65 @@ export default function TimeTracker() {
         {load === 'loaded' && (
           <>
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-              {running ? (
+              {current ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="overline" color="text.secondary">
-                      {t('timeTracker.currentTask')}
+                      {running ? t('timeTracker.currentTask') : t('timeTracker.pausedTask')}
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      {overlapping.has(running.id) && (
+                      {overlapping.has(current.id) && (
                         <Tooltip title={t('timeTracker.overlapWarning')}>
                           <ErrorOutlined color="error" fontSize="small" />
                         </Tooltip>
                       )}
                       <Typography variant="h6" sx={{ wordBreak: 'break-word' }}>
-                        {running.card_name}
+                        {current.card_name}
                       </Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary">
-                      {running.board_name} · {formatStamp(running.started_at)}
+                      {current.board_name} · {formatStamp(current.started_at)}
                     </Typography>
-                    {running.comment && (
+                    {current.comment && (
                       <Typography
                         variant="body2"
                         color="text.secondary"
                         sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
                       >
-                        {running.comment}
+                        {current.comment}
                       </Typography>
                     )}
-                    <LabelChips labels={running.labels} sx={{ mt: 0.5 }} />
+                    <LabelChips labels={current.labels} sx={{ mt: 0.5 }} />
                   </Box>
+                  {/* A paused entry has ended: its time stands still. */}
                   <Typography variant="h4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {formatRunning(durationSeconds(running.started_at, null, now))}
+                    {formatRunning(durationSeconds(current.started_at, current.ended_at, now))}
                   </Typography>
+                  {running ? (
+                    <Button
+                      variant="outlined"
+                      startIcon={<Pause />}
+                      onClick={() => changeCurrent('pause', 'timeTracker.pauseFailed')}
+                      disabled={busy}
+                    >
+                      {t('timeTracker.pause')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outlined"
+                      startIcon={<PlayArrow />}
+                      onClick={() => changeCurrent('continue', 'timeTracker.continueFailed')}
+                      disabled={busy}
+                    >
+                      {t('timeTracker.continue')}
+                    </Button>
+                  )}
                   <Button
                     variant="contained"
                     color="error"
                     startIcon={<Stop />}
                     onClick={handleStop}
-                    disabled={stopping}
+                    disabled={busy}
                   >
                     {t('timeTracker.end')}
                   </Button>
@@ -512,7 +552,11 @@ export default function TimeTracker() {
       <StartTimeEntryDialog
         open={startOpen}
         onClose={() => setStartOpen(false)}
-        onStarted={replaceEntry}
+        onStarted={(entry) => {
+          // Starting another task ends a pause, in the backend too.
+          setEntries((prev) => prev.map((e) => (e.paused ? { ...e, paused: false } : e)))
+          replaceEntry(entry)
+        }}
       />
 
       <TimeEntryDialog

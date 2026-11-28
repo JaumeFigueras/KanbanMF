@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete as sqlalchemy_delete, select, update
+from sqlalchemy import delete as sqlalchemy_delete, func, select, update
 
 from src.model.board import Board
 from src.model.board_list import BoardList
@@ -554,3 +554,334 @@ async def test_time_entries_08(
     patched = await client.patch(f"/api/v1/time-entries/{entry_id}", json=body, headers=auth_headers)
     assert patched.status_code == 200
     assert await stored_ids(entry_id) == expected
+
+
+async def _plant_paused(db_session_async, card: Card, ended_ago: timedelta, **kwargs) -> TimeEntry:
+    """Store an hour's entry of the card's creator, paused `ended_ago` ago."""
+    board_id, list_id = await _ids(db_session_async, card)
+    end = datetime.now(timezone.utc) - ended_ago
+    defaults = dict(
+        user_id=card.creator_id,
+        started_at=end - timedelta(hours=1),
+        ended_at=end,
+        board_id=board_id,
+        list_id=list_id,
+        card_id=card.id,
+        board_name="Board",
+        card_name="Card",
+        labels=[{"name": "Urgent", "color": "#ff0000"}],
+        comment="Reviewing the TFE",
+        paused=True,
+    )
+    defaults.update(kwargs)
+    entry = TimeEntry(**defaults)
+    db_session_async.add(entry)
+    await db_session_async.commit()
+    await db_session_async.refresh(entry)
+    return entry
+
+
+async def _paused_flag(db_session_async, entry_id) -> bool:
+    """Whether the entry is paused, read from the database."""
+    result = await db_session_async.execute(
+        select(TimeEntry.paused).where(TimeEntry.id == uuid.UUID(str(entry_id)))
+    )
+    return result.scalar_one()
+
+
+async def _other_users_paused_entry(db_session_async) -> TimeEntry:
+    """A paused entry belonging to someone other than the test user."""
+    other = User(email="other@example.com", display_name="Other", is_verified=True)
+    db_session_async.add(other)
+    await db_session_async.flush()
+    end = datetime.now(timezone.utc) - timedelta(minutes=10)
+    entry = TimeEntry(
+        user_id=other.id, started_at=end - timedelta(hours=1), ended_at=end,
+        board_name="Theirs", card_name="Theirs", labels=[], paused=True,
+    )
+    db_session_async.add(entry)
+    await db_session_async.commit()
+    return entry
+
+
+@pytest.mark.asyncio
+async def test_time_entries_09(
+    client, db_session_async, tracked_card: Card, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify POST /pause ends the running entry now and marks it paused, and
+    that an ended entry, paused or not, or someone else's, can't be paused.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session used to resolve the card's ids and plant other entries.
+    tracked_card : Card
+        The card being tracked.
+    auth_headers : dict[str, str]
+        Bearer token header for the card's owner.
+    """
+    board_id, list_id = await _ids(db_session_async, tracked_card)
+    started = await client.post(
+        "/api/v1/time-entries/start",
+        json=_start_body(tracked_card, board_id, list_id),
+        headers=auth_headers,
+    )
+    assert started.status_code == 201
+    assert started.json()["paused"] is False
+    entry_id = started.json()["id"]
+
+    before = datetime.now(timezone.utc)
+    r = await client.post(f"/api/v1/time-entries/{entry_id}/pause", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["paused"] is True
+    assert datetime.fromisoformat(r.json()["ended_at"]) >= before
+    assert r.json()["card_name"] == "Card"
+    assert await _paused_flag(db_session_async, entry_id) is True
+
+    # Nothing is running any more.
+    r = await client.get("/api/v1/time-entries/running", headers=auth_headers)
+    assert r.json() is None
+
+    # Already paused, so already ended.
+    r = await client.post(f"/api/v1/time-entries/{entry_id}/pause", headers=auth_headers)
+    assert r.status_code == 409
+
+    # An entry ended with End can't be paused afterwards either.
+    start = datetime(2026, 1, 5, 9, 0, tzinfo=timezone.utc)
+    created = await client.post(
+        "/api/v1/time-entries",
+        json={**_start_body(tracked_card, board_id, list_id), "started_at": start.isoformat(),
+              "ended_at": (start + timedelta(hours=1)).isoformat()},
+        headers=auth_headers,
+    )
+    r = await client.post(f"/api/v1/time-entries/{created.json()['id']}/pause", headers=auth_headers)
+    assert r.status_code == 409
+    assert await _paused_flag(db_session_async, created.json()["id"]) is False
+
+    # Someone else's entry is reported as missing, as everywhere else here.
+    theirs = await _other_users_paused_entry(db_session_async)
+    await db_session_async.execute(
+        update(TimeEntry).where(TimeEntry.id == theirs.id).values(ended_at=None, paused=False)
+    )
+    await db_session_async.commit()
+    r = await client.post(f"/api/v1/time-entries/{theirs.id}/pause", headers=auth_headers)
+    assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_time_entries_10(
+    client, db_session_async, tracked_card: Card, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify POST /continue starts a copy of the paused entry from now — even a
+    minute after the pause, where /start would snap back to its end — and
+    takes the pause off the paused one.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session used to plant the paused entry and change the card.
+    tracked_card : Card
+        The card that was being tracked.
+    auth_headers : dict[str, str]
+        Bearer token header for the card's owner.
+    """
+    paused = await _plant_paused(db_session_async, tracked_card, timedelta(minutes=1))
+    board_id, list_id = await _ids(db_session_async, tracked_card)
+
+    # The copy comes from the entry, not the card: renamed, relabelled and
+    # deleted during the break, it changes nothing.
+    await db_session_async.refresh(tracked_card, ["labels"])
+    tracked_card.name = "Renamed"
+    tracked_card.labels = []
+    tracked_card.is_deleted = True
+    await db_session_async.commit()
+
+    r = await client.post(f"/api/v1/time-entries/{paused.id}/continue", headers=auth_headers)
+    assert r.status_code == 201
+    continued = r.json()
+    assert continued["id"] != str(paused.id)
+    assert continued["ended_at"] is None
+    assert continued["paused"] is False
+    assert continued["board_name"] == "Board"
+    assert continued["card_name"] == "Card"
+    assert continued["labels"] == [{"name": "Urgent", "color": "#ff0000"}]
+    assert continued["comment"] == "Reviewing the TFE"
+    # The break is kept: not snapped back to the pause's end.
+    assert datetime.fromisoformat(continued["started_at"]) > paused.ended_at + timedelta(seconds=50)
+
+    # The ids the usage ranking counts are copied too.
+    result = await db_session_async.execute(
+        select(TimeEntry.board_id, TimeEntry.list_id, TimeEntry.card_id)
+        .where(TimeEntry.id == uuid.UUID(continued["id"]))
+    )
+    assert tuple(result.one()) == (board_id, list_id, tracked_card.id)
+
+    # The paused entry is left as it was, but no longer paused.
+    assert await _paused_flag(db_session_async, paused.id) is False
+    r = await client.get("/api/v1/time-entries/running", headers=auth_headers)
+    assert r.json()["id"] == continued["id"]
+
+    # Continued once: there's nothing paused to continue any more.
+    await client.post(f"/api/v1/time-entries/{continued['id']}/stop", headers=auth_headers)
+    r = await client.post(f"/api/v1/time-entries/{paused.id}/continue", headers=auth_headers)
+    assert r.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_time_entries_11(
+    client, db_session_async, tracked_card: Card, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify POST /continue is refused while another entry runs, keeping the
+    pause, and for an entry that isn't paused or isn't the caller's.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session used to plant the entries.
+    tracked_card : Card
+        The card that was being tracked.
+    auth_headers : dict[str, str]
+        Bearer token header for the card's owner.
+    """
+    paused = await _plant_paused(db_session_async, tracked_card, timedelta(minutes=10))
+    # Planted: through the API, starting a task ends the pause. Refused all
+    # the same, as /start refuses a second running entry.
+    db_session_async.add(TimeEntry(
+        user_id=tracked_card.creator_id,
+        started_at=datetime.now(timezone.utc) - timedelta(minutes=5),
+        ended_at=None, board_name="Board", card_name="Other", labels=[],
+    ))
+    await db_session_async.commit()
+
+    r = await client.post(f"/api/v1/time-entries/{paused.id}/continue", headers=auth_headers)
+    assert r.status_code == 409
+    assert await _paused_flag(db_session_async, paused.id) is True
+    count = await db_session_async.execute(select(func.count()).select_from(TimeEntry))
+    assert count.scalar_one() == 2
+
+    # A finished entry that was never paused.
+    start = datetime(2026, 1, 5, 9, 0, tzinfo=timezone.utc)
+    finished = TimeEntry(
+        user_id=tracked_card.creator_id, started_at=start, ended_at=start + timedelta(hours=1),
+        board_name="Board", card_name="Card", labels=[],
+    )
+    db_session_async.add(finished)
+    await db_session_async.execute(sqlalchemy_delete(TimeEntry).where(TimeEntry.ended_at.is_(None)))
+    await db_session_async.commit()
+    r = await client.post(f"/api/v1/time-entries/{finished.id}/continue", headers=auth_headers)
+    assert r.status_code == 409
+
+    theirs = await _other_users_paused_entry(db_session_async)
+    r = await client.post(f"/api/v1/time-entries/{theirs.id}/continue", headers=auth_headers)
+    assert r.status_code == 404
+    assert await _paused_flag(db_session_async, theirs.id) is True
+
+
+@pytest.mark.asyncio
+async def test_time_entries_12(
+    client, db_session_async, tracked_card: Card, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify POST /stop on a paused entry — End during a pause — takes the
+    pause off and leaves its times alone, and that a second one is refused.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session used to plant the paused entry.
+    tracked_card : Card
+        The card that was being tracked.
+    auth_headers : dict[str, str]
+        Bearer token header for the card's owner.
+    """
+    paused = await _plant_paused(db_session_async, tracked_card, timedelta(minutes=10))
+
+    r = await client.post(f"/api/v1/time-entries/{paused.id}/stop", headers=auth_headers)
+    assert r.status_code == 200
+    assert r.json()["paused"] is False
+    assert datetime.fromisoformat(r.json()["started_at"]) == paused.started_at
+    assert datetime.fromisoformat(r.json()["ended_at"]) == paused.ended_at
+    assert await _paused_flag(db_session_async, paused.id) is False
+
+    # Ended for good now, as any other ended entry.
+    r = await client.post(f"/api/v1/time-entries/{paused.id}/stop", headers=auth_headers)
+    assert r.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_time_entries_13(
+    client, db_session_async, tracked_card: Card, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify starting another task during a pause takes the pause off, as End
+    would.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session used to plant the paused entry.
+    tracked_card : Card
+        The card that was being tracked.
+    auth_headers : dict[str, str]
+        Bearer token header for the card's owner.
+    """
+    paused = await _plant_paused(db_session_async, tracked_card, timedelta(minutes=30))
+    board_id, list_id = await _ids(db_session_async, tracked_card)
+
+    r = await client.post(
+        "/api/v1/time-entries/start",
+        json=_start_body(tracked_card, board_id, list_id),
+        headers=auth_headers,
+    )
+    assert r.status_code == 201
+    assert r.json()["paused"] is False
+    assert await _paused_flag(db_session_async, paused.id) is False
+
+
+@pytest.mark.asyncio
+async def test_time_entries_14(
+    client, db_session_async, tracked_card: Card, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify the listing always includes the paused entry, as it does the
+    running one, whatever the from/to filter, and once the pause is over
+    leaves it to the filter again.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session used to plant the paused entry.
+    tracked_card : Card
+        The card that was being tracked.
+    auth_headers : dict[str, str]
+        Bearer token header for the card's owner.
+    """
+    paused = await _plant_paused(db_session_async, tracked_card, timedelta(minutes=10))
+    long_ago = {"from": "2020-01-01T00:00:00+00:00", "to": "2020-02-01T00:00:00+00:00"}
+
+    r = await client.get("/api/v1/time-entries", params=long_ago, headers=auth_headers)
+    assert r.status_code == 200
+    assert [(e["id"], e["paused"]) for e in r.json()] == [(str(paused.id), True)]
+
+    # Within the filter it's listed once, not twice.
+    r = await client.get("/api/v1/time-entries", headers=auth_headers)
+    assert [e["id"] for e in r.json()] == [str(paused.id)]
+
+    await client.post(f"/api/v1/time-entries/{paused.id}/stop", headers=auth_headers)
+    r = await client.get("/api/v1/time-entries", params=long_ago, headers=auth_headers)
+    assert r.json() == []

@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, List, Optional
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -36,6 +36,12 @@ class TimeEntry(Base):
     unique index allows only one of those per user, so "already tracking"
     is enforced by the database rather than only by the API.
 
+    ``paused`` marks an entry ended by the time tracker's Pause rather than
+    by End: the break is on, and Continue starts a copy of it. Only an ended
+    entry can be paused, and a user has at most one paused entry, both
+    enforced by the database like the running entry. End, Start or Continue
+    take the mark off; the entry itself stays as recorded.
+
     ``comment`` is the one field that isn't copied from anywhere: it's the
     user's own note on what this stretch of work actually was, written when
     the entry is created or added later from the edit dialog.
@@ -56,6 +62,16 @@ class TimeEntry(Base):
             "user_id",
             unique=True,
             postgresql_where=text("ended_at IS NULL"),
+        ),
+        CheckConstraint(
+            "NOT paused OR ended_at IS NOT NULL",
+            name="ck_time_entries_paused_has_ended",
+        ),
+        Index(
+            "ux_time_entries_one_paused_per_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("paused"),
         ),
         # The nightly usage ranking counts each user's recent entries.
         Index("ix_time_entries_user_id_started_at", "user_id", "started_at"),
@@ -129,6 +145,14 @@ class TimeEntry(Base):
         Text,
         nullable=True,
         comment="Free note the user wrote about this stretch of work. Not copied from the card.",
+    )
+
+    paused: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+        comment="Ended by Pause, and not yet continued or ended: Continue starts a copy of it.",
     )
 
     created_at: Mapped[datetime] = mapped_column(

@@ -171,8 +171,9 @@ What you can do
 
       .. rubric:: Track your time
 
-      Start the clock on a card when you begin and stop it when you finish,
-      or add the time afterwards, with a comment if you like. See your days
+      Start the clock on a card when you begin, pause it for a break and
+      stop it when you finish, or add the time afterwards, with a comment if
+      you like. See your days
       and months at a glance, spot overlapping entries, and export it all to
       a spreadsheet. Your time entries are private: nobody else sees them.
 

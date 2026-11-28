@@ -118,6 +118,8 @@ class TimeEntryRead(BaseModel):
     card_name: str
     labels: list[TimeEntryLabel]
     comment: str | None
+    # True while the entry is paused: ended by Pause, waiting for Continue.
+    paused: bool
     created_at: datetime
     updated_at: datetime
 

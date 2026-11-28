@@ -408,10 +408,12 @@ on these pages without a dialog — archiving a card or a list from its menu,
 as it was when they fail (a star goes back) and say so the same way; the
 archives and restores also fetch again what they touched, in case it changed
 elsewhere meanwhile. The time tracker says the same when the task being
-tracked can't be ended; a refused end fetches the month again, as the task
-may have been ended or deleted in another tab, which no notification would
-tell it (time entries are private, so they send none). Both its
-:guilabel:`End` buttons are disabled while an end is on its way.
+tracked can't be ended, paused or continued; a refusal fetches the month
+again, as the task may have been ended, continued or deleted in another tab,
+which no notification would tell it (time entries are private, so they send
+none). Both its :guilabel:`End` buttons, :guilabel:`Pause` or
+:guilabel:`Continue`, and :guilabel:`Start` are disabled while one of these
+is on its way.
 
 While a card is moved, and until its drop is saved or undone, the board
 fetches no list's cards, though notifications may ask for them: an answer
@@ -599,7 +601,8 @@ jsdom isn't a browser, and some of what the app does needs one:
   vhost, and jsdom wouldn't enforce it.
 
 These are what the end-to-end suite is for, beside the paths that cross the
-frontend and the backend, such as live updates and Claude's connection.
+frontend and the backend, such as live updates, Claude's connection and a
+time tracker pause outlasting a reload.
 
 The end-to-end harness
 ~~~~~~~~~~~~~~~~~~~~~~

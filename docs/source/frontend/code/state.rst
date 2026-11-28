@@ -72,5 +72,5 @@ nothing generates them, so a change to a schema needs the same change here.
 
 ``timeTracker.ts``
    A time entry, whose board name, card name and labels are copies taken
-   when it was recorded, and the time tracker's board and list choices, with
-   how often each was used.
+   when it was recorded, and whether it's paused; and the time tracker's
+   board and list choices, with how often each was used.

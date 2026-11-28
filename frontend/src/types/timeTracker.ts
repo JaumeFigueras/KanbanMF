@@ -18,6 +18,9 @@ export interface TimeEntryRead {
   // The user's own note on the work — the one field not copied from the
   // card. null when nothing was written; the API stores a blank note as none.
   comment: string | null
+  // true while the entry is paused: ended by Pause, waiting for Continue.
+  // The page shows it in the strip above the table, as it does the running one.
+  paused: boolean
   created_at: string
   updated_at: string
 }

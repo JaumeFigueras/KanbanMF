@@ -554,7 +554,15 @@ Time tracking
    being renamed, archived or deleted. Its only foreign key is its owner; the
    board, list and card ids it also keeps are plain values, for statistics.
    A partial unique index on ``(user_id) WHERE ended_at IS NULL`` makes
-   "one running task per user" a database rule.
+   "one running task per user" a database rule. Pause ends the running entry
+   and marks it ``paused``; Continue starts a copy of it from the entry, not
+   the card, and from the moment it's clicked, never snapped back to the
+   pause's end as a start within five minutes of the last end is. Another
+   partial unique index, on ``(user_id) WHERE paused``, and a check that a
+   paused entry has ended, keep it to one paused entry per user. End on a
+   paused entry, a start or a continue take the mark off. The listing always
+   includes the paused entry, as it does the running one, whatever the period
+   asked for.
    ``TimeTrackerBoardUsage`` and ``TimeTrackerListUsage`` hold the
    most-used ranking, derived data rebuilt every night.
 
