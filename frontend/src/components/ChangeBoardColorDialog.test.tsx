@@ -149,15 +149,24 @@ describe('ChangeBoardColorDialog', () => {
     expect(reset.requests).toEqual([])
   })
 
-  it('saves nothing without a board', async () => {
+  // A board not created yet: the create board dialog sends the colour with
+  // the new board.
+  it('hands the picked colour over without saving it, for a board not created yet', async () => {
     const saved = fakeEndpoint('put', BOARD_COLOR)
-    const reset = fakeEndpoint('delete', BOARD_COLOR)
-    const { user, onSaved } = renderDialog({ board: null })
+    const { user, onSaved, onClose } = renderDialog({ board: null })
+    await user.click(button('#4CAF50'))
     await user.click(button('Save'))
-    await user.click(button('Reset to default'))
+    expect(onSaved).toHaveBeenCalledWith('#4CAF50')
+    expect(onClose).toHaveBeenCalledTimes(1)
     expect(saved.requests).toEqual([])
+  })
+
+  it('hands the default over on Reset without saving it, for a board not created yet', async () => {
+    const reset = fakeEndpoint('delete', BOARD_COLOR)
+    const { user, onSaved, onClose } = renderDialog({ board: null })
+    await user.click(button('Reset to default'))
+    expect(onSaved).toHaveBeenCalledWith(null)
+    expect(onClose).toHaveBeenCalledTimes(1)
     expect(reset.requests).toEqual([])
-    expect(onSaved).not.toHaveBeenCalled()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

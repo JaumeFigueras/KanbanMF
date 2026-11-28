@@ -19,9 +19,12 @@ Routing guards
 Boards overview
    ``BoardCard`` (a board or template tile, with its menu and drag handle),
    ``ArchivedBoardCard``, ``CreateBoardDialog`` (empty, from a template, or a
-   new template), ``DuplicateTemplateDialog``, ``ArchiveBoardDialog``,
+   new template; in the colour picked in ``ChangeBoardColorDialog``, else the
+   template's: only one picked is sent, as the backend copies the
+   template's), ``DuplicateTemplateDialog``, ``ArchiveBoardDialog``,
    ``DeleteBoardDialog``, ``ChangeBoardNameDialog``,
-   ``ChangeBoardColorDialog``.
+   ``ChangeBoardColorDialog`` (saves the colour; without a board, for one not
+   created yet, it only hands it back).
 
 The board
    ``BoardListColumn`` (a list: header, menu and its cards),

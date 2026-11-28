@@ -10,6 +10,16 @@ from pydantic import BaseModel, field_validator
 _COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
+def check_color(v: str) -> str:
+    """A colour as every colour is stored: a 6-digit hex code, in capitals.
+
+    Raises ValueError for anything else, which pydantic turns into a 422.
+    """
+    if not _COLOR_RE.match(v):
+        raise ValueError("color must be a 6-digit hex code like #FF5733")
+    return v.upper()
+
+
 class ColorRead(BaseModel):
     """A user's personal color choice for a board, list or card.
 
@@ -26,9 +36,7 @@ class ColorUpdate(BaseModel):
     @field_validator("color")
     @classmethod
     def color_valid(cls, v: str) -> str:
-        if not _COLOR_RE.match(v):
-            raise ValueError("color must be a 6-digit hex code like #FF5733")
-        return v.upper()
+        return check_color(v)
 
 
 class BoardColorsRead(BaseModel):

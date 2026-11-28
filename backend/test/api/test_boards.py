@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-"""Tests for the /api/v1/boards endpoints: the overdue page and starring."""
+"""Tests for the /api/v1/boards endpoints: the overdue page, starring, and the
+colour a new board is created with."""
 
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import func, select
 
 from src.model.board import Board
 from src.model.board_list import BoardList
@@ -322,3 +325,130 @@ async def test_boards_05(
     await star(older, "DELETE")
     await star(older)
     assert await starred_ids() == [str(newer.id), str(older.id)]
+
+
+async def _board_colors(db, board_id: uuid.UUID) -> list[tuple[uuid.UUID, str]]:
+    """Every user's own colour for the board, as (user id, colour) rows."""
+    return (await db.execute(
+        select(UIBoardColor.user_id, UIBoardColor.color).where(UIBoardColor.board_id == board_id)
+    )).all()
+
+
+@pytest.mark.asyncio
+async def test_boards_06(
+    client, db_session_async, test_user: User, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify POST /boards with a color saves it as the creator's own color for
+    the new board, in capitals as PUT /boards/{id}/color stores it, and that a
+    list added to the board afterwards starts with that color.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session against the same test database, used to read the colors.
+    test_user : User
+        The user creating the board, and the user the requests are
+        authenticated as.
+    auth_headers : dict[str, str]
+        Authorization header for that user.
+
+    Raises
+    ------
+    AssertionError
+        If the color isn't stored, is stored for someone else or not in
+        capitals, or a new list doesn't start with it.
+    """
+    response = await client.post(
+        "/api/v1/boards", json={"name": "Website relaunch", "color": "#1976d2"}, headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    board_id = uuid.UUID(response.json()["id"])
+    assert await _board_colors(db_session_async, board_id) == [(test_user.id, "#1976D2")]
+
+    new_list = await client.post(f"/api/v1/boards/{board_id}/lists", json={"name": "To do"}, headers=auth_headers)
+    assert new_list.status_code == 201
+    colors = (await client.get(f"/api/v1/boards/{board_id}/colors", headers=auth_headers)).json()
+    assert colors["board"] == "#1976D2"
+    assert colors["lists"] == {new_list.json()["id"]: "#1976D2"}
+
+
+@pytest.mark.asyncio
+async def test_boards_07(
+    client, db_session_async, test_user: User, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify a board created without a color, or with color null, gets none
+    (it shows in the default look), and that a color that isn't a 6-digit hex
+    code is refused with 422, creating no board.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session against the same test database, used to read what was saved.
+    test_user : User
+        The user the requests are authenticated as.
+    auth_headers : dict[str, str]
+        Authorization header for that user.
+
+    Raises
+    ------
+    AssertionError
+        If a board without a color gets one, a bad color isn't refused, or a
+        refused request still creates a board.
+    """
+    for body in ({"name": "Plain"}, {"name": "Plain", "color": None}):
+        response = await client.post("/api/v1/boards", json=body, headers=auth_headers)
+        assert response.status_code == 201
+        assert await _board_colors(db_session_async, uuid.UUID(response.json()["id"])) == []
+
+    for bad in ("#12345", "1976D2", "#1976D2FF", "#GG0000", "blue", ""):
+        response = await client.post(
+            "/api/v1/boards", json={"name": "Badly coloured", "color": bad}, headers=auth_headers
+        )
+        assert response.status_code == 422, bad
+
+    count = await db_session_async.scalar(
+        select(func.count()).select_from(Board).where(Board.name == "Badly coloured")
+    )
+    assert count == 0
+
+
+@pytest.mark.asyncio
+async def test_boards_08(
+    client, db_session_async, test_user: User, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify a template can be created with a color too: it is saved as the
+    creator's own color for the template.
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session against the same test database, used to read the color.
+    test_user : User
+        The user creating the template, and the user the request is
+        authenticated as.
+    auth_headers : dict[str, str]
+        Authorization header for that user.
+
+    Raises
+    ------
+    AssertionError
+        If the template isn't created, or its color isn't stored as the
+        creator's.
+    """
+    response = await client.post(
+        "/api/v1/boards", json={"name": "Sprint", "is_template": True, "color": "#00ff00"}, headers=auth_headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["is_template"] is True
+    assert await _board_colors(db_session_async, uuid.UUID(response.json()["id"])) == [(test_user.id, "#00FF00")]

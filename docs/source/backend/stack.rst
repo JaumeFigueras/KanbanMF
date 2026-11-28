@@ -531,7 +531,11 @@ Per-user personalisation
    choices and a shared user's never interfere. The order of a board's lists
    (``UIBoardListOrder``) and of a list's cards (``UIListCardOrder``) is per
    board: everyone on the board shares it. Orders are stored as arrays of
-   ids rather than a position column, so a reorder is a single write.
+   ids rather than a position column, so a reorder is a single write. A
+   new board can get its creator's colour as it is created (``color`` in
+   ``POST /boards``), and so do the lists it copies from a template without
+   a colour of the creator's. Otherwise a board made from a template gets
+   the creator's colours of the template, board and lists alike.
 
 Notifications
    ``BoardNotificationSettings`` (per user and board: on or off, hour,

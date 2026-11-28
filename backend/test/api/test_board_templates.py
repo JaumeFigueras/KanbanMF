@@ -909,3 +909,63 @@ async def test_board_templates_15(
         select(func.count()).select_from(Board).where(Board.name.in_(["Copy", "   ", ""]))
     )
     assert count == 0
+
+
+@pytest.mark.asyncio
+async def test_board_templates_16(
+    client, db_session_async, test_user: User, auth_headers: dict[str, str]
+) -> None:
+    """
+    Verify a color given with template_id wins over the creator's color of
+    the template: the copied lists without a color of the creator's take it,
+    as a list added later would, those with one keep theirs, and the
+    template keeps its color. (Without a color given, lists without one stay
+    so: see test_board_templates_12.)
+
+    Parameters
+    ----------
+    client : AsyncClient
+        HTTP client wired to the FastAPI app, using the test database.
+    db_session_async : AsyncSession
+        Session against the same test database, used to set the template up.
+    test_user : User
+        Owner of the template, and the user the request is authenticated as.
+    auth_headers : dict[str, str]
+        Authorization header for that user.
+
+    Raises
+    ------
+    AssertionError
+        If the new board gets the template's color instead of the one given,
+        a copied list without a color doesn't take it, one with a color loses
+        its own, or the template's color changes.
+    """
+    template, lists = await _template_with_lists(
+        db_session_async, test_user, ["To do", "Done"], ["To do", "Done"]
+    )
+    db_session_async.add_all([
+        UIBoardColor(user_id=test_user.id, board_id=template.id, color="#112233"),
+        UIListColor(user_id=test_user.id, list_id=lists["Done"].id, color="#445566"),
+    ])
+    await db_session_async.commit()
+
+    response = await client.post(
+        "/api/v1/boards",
+        json={"name": "Mine", "template_id": str(template.id), "color": "#778899"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    board_id = uuid.UUID(response.json()["id"])
+
+    board_colors = (await db_session_async.execute(
+        select(UIBoardColor.board_id, UIBoardColor.user_id, UIBoardColor.color)
+        .where(UIBoardColor.board_id.in_([board_id, template.id]))
+    )).all()
+    assert set(board_colors) == {(board_id, test_user.id, "#778899"), (template.id, test_user.id, "#112233")}
+
+    list_colors = (await db_session_async.execute(
+        select(BoardList.name, UIListColor.color)
+        .join(UIListColor, UIListColor.list_id == BoardList.id)
+        .where(BoardList.board_id == board_id)
+    )).all()
+    assert set(list_colors) == {("To do", "#778899"), ("Done", "#445566")}

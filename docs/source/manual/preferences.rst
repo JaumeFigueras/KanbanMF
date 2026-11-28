@@ -75,7 +75,8 @@ Choosing a colour
 ~~~~~~~~~~~~~~~~~
 
 Choose :guilabel:`Change Color` from the menu of a board's tile (see
-:doc:`boards`), of a list, or of a card (see :doc:`cards`).
+:doc:`boards`), of a list, or of a card (see :doc:`cards`). A new board or
+template can also get its colour as you create it.
 
 .. figure:: img/color-picker.png
    :alt: The Change Color dialog, with a grid of colours, a box for the

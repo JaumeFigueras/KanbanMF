@@ -18,12 +18,13 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { BoardColorsRead, BoardListOrderRead, BoardListRead, BoardRead } from '../types/board'
 import { apiFetch } from '../api/client'
-import { DEFAULT_COLOR } from './ChangeBoardColorDialog'
+import ChangeBoardColorDialog, { DEFAULT_COLOR } from './ChangeBoardColorDialog'
 
 interface PreviewList {
   id: string
   name: string
-  color: string
+  // This user's own colour for the list on the template, if any.
+  color: string | null
 }
 
 interface Props {
@@ -56,6 +57,16 @@ export default function CreateBoardDialog({
   // null while loading; 'failed' when the lists couldn't be read, which
   // mustn't look like a template without lists.
   const [preview, setPreview] = useState<PreviewList[] | null | 'failed'>(null)
+  // The colour the user picked in the colour dialog, sent with the board;
+  // null until they pick one. Kept apart from their colour of the template,
+  // which the board gets anyway (the backend copies it), so a template
+  // picked afterwards doesn't replace a colour picked.
+  const [chosenColor, setChosenColor] = useState<string | null>(null)
+  const [templateColor, setTemplateColor] = useState<string | null>(null)
+  const [colorDialogOpen, setColorDialogOpen] = useState(false)
+  // What the board will get: the colour picked, else the template's, else
+  // none (the default look).
+  const boardColor = chosenColor ?? templateColor
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Picking templates quickly fires overlapping preview loads; only the
@@ -72,6 +83,9 @@ export default function CreateBoardDialog({
       setStarred(false)
       setTemplateId('')
       setPreview(null)
+      setChosenColor(null)
+      setTemplateColor(null)
+      setColorDialogOpen(false)
       setError(null)
     }
   }
@@ -79,10 +93,13 @@ export default function CreateBoardDialog({
   // The preview shows the lists exactly as the new board will get them: the
   // template's live lists in its stored order, in *this* user's own colors
   // (which are the colors the new board inherits — see the backend's
-  // _copy_template_into).
+  // _copy_template_into). The board's own colour comes with them. A list
+  // without a colour of its own takes the colour picked, as the backend
+  // gives it.
   async function handleTemplateChange(id: string) {
     setTemplateId(id)
     setPreview(null)
+    setTemplateColor(null)
     const request = ++previewRequestRef.current
     if (!id) return
     try {
@@ -100,7 +117,8 @@ export default function CreateBoardDialog({
         (a, b) => (position.get(a.id) ?? order.length) - (position.get(b.id) ?? order.length),
       )
       if (request !== previewRequestRef.current) return
-      setPreview(sorted.map(l => ({ id: l.id, name: l.name, color: colors?.lists[l.id] ?? DEFAULT_COLOR })))
+      setPreview(sorted.map(l => ({ id: l.id, name: l.name, color: colors?.lists[l.id] ?? null })))
+      setTemplateColor(colors?.board ?? null)
     } catch {
       if (request === previewRequestRef.current) setPreview('failed')
     }
@@ -121,8 +139,8 @@ export default function CreateBoardDialog({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           isTemplate
-            ? { name: trimmed, is_template: true }
-            : { name: trimmed, is_starred: starred, template_id: templateId || null },
+            ? { name: trimmed, is_template: true, color: chosenColor }
+            : { name: trimmed, is_starred: starred, template_id: templateId || null, color: chosenColor },
         ),
       })
       if (!r.ok) throw new Error()
@@ -137,100 +155,138 @@ export default function CreateBoardDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{t(isTemplate ? 'boards.createNewTemplate' : 'boards.createNewBoard')}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          {error && <Alert severity="error">{error}</Alert>}
-          <TextField
-            label={t(isTemplate ? 'boards.templateName' : 'boards.boardName')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            slotProps={{ htmlInput: { maxLength: 255 } }}
-            fullWidth
-            required
-            autoFocus
-          />
-          {!isTemplate && templates.length > 0 && (
+    <>
+      <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+        <DialogTitle>{t(isTemplate ? 'boards.createNewTemplate' : 'boards.createNewBoard')}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            {error && <Alert severity="error">{error}</Alert>}
             <TextField
-              select
-              label={t('boards.useTemplate')}
-              value={templateId}
-              onChange={(e) => handleTemplateChange(e.target.value)}
-              // '' is the "None" option; without these the empty value renders
-              // as a blank field instead of showing "None (empty board)".
-              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+              label={t(isTemplate ? 'boards.templateName' : 'boards.boardName')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 255 } }}
               fullWidth
-            >
-              <MenuItem value="">
-                <em>{t('boards.noTemplate')}</em>
-              </MenuItem>
-              {templates.map(template => (
-                <MenuItem key={template.id} value={template.id}>
-                  {template.owner_id === currentUserId
-                    ? template.name
-                    : <>
-                        {template.name}
-                        <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-                          ({t('boards.templateOwnedBy', { name: template.owner_display_name })})
-                        </Typography>
-                      </>}
+              required
+              autoFocus
+            />
+            {!isTemplate && templates.length > 0 && (
+              <TextField
+                select
+                label={t('boards.useTemplate')}
+                value={templateId}
+                onChange={(e) => handleTemplateChange(e.target.value)}
+                // '' is the "None" option; without these the empty value renders
+                // as a blank field instead of showing "None (empty board)".
+                slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                fullWidth
+              >
+                <MenuItem value="">
+                  <em>{t('boards.noTemplate')}</em>
                 </MenuItem>
-              ))}
-            </TextField>
-          )}
-          {!isTemplate && templateId && (
+                {templates.map(template => (
+                  <MenuItem key={template.id} value={template.id}>
+                    {template.owner_id === currentUserId
+                      ? template.name
+                      : <>
+                          {template.name}
+                          <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+                            ({t('boards.templateOwnedBy', { name: template.owner_display_name })})
+                          </Typography>
+                        </>}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+            {!isTemplate && templateId && (
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  {t('boards.templatePreview')}
+                </Typography>
+                {preview === null
+                  ? <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}><CircularProgress size={20} /></Box>
+                  : preview === 'failed'
+                    ? <Typography variant="body2" color="error">{t('boards.templatePreviewError')}</Typography>
+                    : preview.length === 0
+                      ? <Typography variant="body2" color="text.secondary">{t('boards.templateHasNoLists')}</Typography>
+                      : <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
+                          {preview.map(list => {
+                            const color = list.color ?? chosenColor ?? DEFAULT_COLOR
+                            return (
+                              <Box
+                                key={list.id}
+                                sx={{
+                                  px: 1,
+                                  py: 0.25,
+                                  borderRadius: 1,
+                                  fontSize: '0.8rem',
+                                  fontWeight: 600,
+                                  bgcolor: `${color}26`,
+                                  border: `1px solid ${color}`,
+                                }}
+                              >
+                                {list.name}
+                              </Box>
+                            )
+                          })}
+                        </Box>}
+              </Box>
+            )}
+            {/* The colour the board will get, picked in the same colour dialog
+                as a board's tile opens. */}
             <Box>
               <Typography variant="caption" color="text.secondary">
-                {t('boards.templatePreview')}
+                {t('boards.color')}
               </Typography>
-              {preview === null
-                ? <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}><CircularProgress size={20} /></Box>
-                : preview === 'failed'
-                  ? <Typography variant="body2" color="error">{t('boards.templatePreviewError')}</Typography>
-                  : preview.length === 0
-                    ? <Typography variant="body2" color="text.secondary">{t('boards.templateHasNoLists')}</Typography>
-                    : <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
-                        {preview.map(list => (
-                          <Box
-                            key={list.id}
-                            sx={{
-                              px: 1,
-                              py: 0.25,
-                              borderRadius: 1,
-                              fontSize: '0.8rem',
-                              fontWeight: 600,
-                              bgcolor: `${list.color}26`,
-                              border: `1px solid ${list.color}`,
-                            }}
-                          >
-                            {list.name}
-                          </Box>
-                        ))}
-                      </Box>}
-            </Box>
-          )}
-          {!isTemplate && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={starred}
-                  onChange={(e) => setStarred(e.target.checked)}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 0.5 }}>
+                <Box
+                  sx={{
+                    width: 24,
+                    height: 24,
+                    flexShrink: 0,
+                    borderRadius: 0.5,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    bgcolor: boardColor ?? 'background.paper',
+                  }}
                 />
-              }
-              label={t('boards.starred')}
-            />
-          )}
-        </Stack>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="error" disabled={saving}>
-          {t('common.cancel')}
-        </Button>
-        <Button onClick={handleSave} color="success" variant="contained" disabled={saving}>
-          {t('common.save')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+                <Typography variant="body2" sx={{ flex: 1 }}>
+                  {boardColor ?? t('boards.defaultColor')}
+                </Typography>
+                <Button size="small" onClick={() => setColorDialogOpen(true)}>
+                  {t('boards.chooseColor')}
+                </Button>
+              </Box>
+            </Box>
+            {!isTemplate && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={starred}
+                    onChange={(e) => setStarred(e.target.checked)}
+                  />
+                }
+                label={t('boards.starred')}
+              />
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={onClose} color="error" disabled={saving}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={handleSave} color="success" variant="contained" disabled={saving}>
+            {t('common.save')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <ChangeBoardColorDialog
+        open={colorDialogOpen}
+        onClose={() => setColorDialogOpen(false)}
+        board={null}
+        currentColor={boardColor}
+        onSaved={setChosenColor}
+      />
+    </>
   )
 }

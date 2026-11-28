@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from src.schemas.card import CardRead
 from src.schemas.limits import NAME_MAX_LENGTH
+from src.schemas.ui_color import check_color
 
 
 class BoardCreate(BaseModel):
@@ -22,6 +23,10 @@ class BoardCreate(BaseModel):
     # into the new board. Only for normal boards: a template isn't built from
     # another template — duplicate it instead.
     template_id: uuid.UUID | None = None
+    # The creator's own color for the new board, as PUT /boards/{id}/color
+    # would set it; with template_id, it wins over their color of the
+    # template. None leaves the template's color, or the default look.
+    color: str | None = None
 
     @field_validator("name")
     @classmethod
@@ -30,6 +35,11 @@ class BoardCreate(BaseModel):
         if not v:
             raise ValueError("Board name cannot be blank.")
         return v
+
+    @field_validator("color")
+    @classmethod
+    def color_valid(cls, v: str | None) -> str | None:
+        return None if v is None else check_color(v)
 
     @model_validator(mode="after")
     def template_flags_consistent(self) -> "BoardCreate":

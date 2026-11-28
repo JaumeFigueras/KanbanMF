@@ -16,6 +16,8 @@ import ColorPicker from './ColorPicker'
 interface Props {
   open: boolean
   onClose: () => void
+  // null for a board not created yet (the create board dialog): nothing is
+  // saved, the colour is only handed to onSaved, to be sent with the board.
   board: BoardRead | null
   currentColor: string | null
   onSaved: (color: string | null) => void
@@ -43,7 +45,11 @@ export default function ChangeBoardColorDialog({ open, onClose, board, currentCo
   }
 
   async function handleSave() {
-    if (!board) return
+    if (!board) {
+      onSaved(color)
+      onClose()
+      return
+    }
     setSaving(true)
     setError(null)
     try {
@@ -63,7 +69,11 @@ export default function ChangeBoardColorDialog({ open, onClose, board, currentCo
   }
 
   async function handleReset() {
-    if (!board) return
+    if (!board) {
+      onSaved(null)
+      onClose()
+      return
+    }
     setSaving(true)
     setError(null)
     try {

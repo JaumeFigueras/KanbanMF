@@ -176,7 +176,7 @@ describe('Boards', () => {
       await waitFor(() => expect(sectionTitle('My Boards')).toBe('My Boards (2)'))
       expect(sectionTitle('Starred')).toBe('Starred (1)')
       expect(screen.getAllByText('Launch plan')).toHaveLength(2)
-      expect(created.requests.map((r) => r.body)).toEqual([{ name: 'Launch plan', is_starred: true, template_id: null }])
+      expect(created.requests.map((r) => r.body)).toEqual([{ name: 'Launch plan', is_starred: true, template_id: null, color: null }])
     })
 
     it('creates a template from the Templates section', async () => {
@@ -193,7 +193,33 @@ describe('Boards', () => {
       await waitFor(() => expect(sectionTitle('Templates')).toBe('Templates (1)'))
       expect(screen.getByText('Sprint')).toBeInTheDocument()
       expect(sectionTitle('My Boards')).toBe('My Boards (1)')
-      expect(created.requests.map((r) => r.body)).toEqual([{ name: 'Sprint', is_template: true }])
+      expect(created.requests.map((r) => r.body)).toEqual([{ name: 'Sprint', is_template: true, color: null }])
+    })
+
+    it('creates a board in the colour picked, and tints its tile with it', async () => {
+      boardsServer()
+      const NEW = makeBoard({ id: 'board-9', name: 'Launch plan', owner_id: 'user-1' })
+      const created = fakeEndpoint('post', '/api/v1/boards', () => HttpResponse.json(NEW, { status: 201 }))
+      // Saved with the board: the page reads it back, as for any board it
+      // hasn't seen yet.
+      fakeEndpoint('get', '/api/v1/boards/:boardId/color', (request) =>
+        HttpResponse.json({ color: request.url.includes('/board-9/') ? '#1976D2' : null }))
+      const { user } = await renderBoards()
+      const tile = (name: string) => screen.getByText(name).closest<HTMLElement>('.MuiCard-root')!
+
+      await user.click(screen.getByRole('button', { name: 'Create a new Board' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Create a new Board' })
+      await user.type(within(dialog).getByRole('textbox', { name: /^Board name/ }), 'Launch plan')
+      await user.click(within(dialog).getByRole('button', { name: 'Choose color' }))
+      const colorDialog = await screen.findByRole('dialog', { name: 'Change Color' })
+      await user.click(within(colorDialog).getByRole('button', { name: '#1976D2' }))
+      await user.click(within(colorDialog).getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change Color' })).not.toBeInTheDocument())
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => expect(getComputedStyle(tile('Launch plan')).backgroundColor)
+        .not.toBe(getComputedStyle(tile('Website redesign')).backgroundColor))
+      expect(created.requests.map((r) => r.body)).toEqual([{ name: 'Launch plan', is_starred: false, template_id: null, color: '#1976D2' }])
     })
 
     it.each([

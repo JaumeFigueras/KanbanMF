@@ -45,8 +45,8 @@ Click :guilabel:`Create a new Board`, type its name and click **Save**. Tick
 :guilabel:`Starred` to star it straight away.
 
 .. figure:: img/create-board.png
-   :alt: The dialog to create a board, with a template chosen and the lists
-         it will create.
+   :alt: The dialog to create a board, with a template chosen, the lists it
+         will create and the colour it will get.
 
    Creating a board from a template.
 
@@ -54,6 +54,17 @@ If you have templates, or someone shared one with you, the dialog also offers
 a :guilabel:`Template`. Choose one to start the board with a copy of its
 lists — the dialog previews them. Leave it on :guilabel:`None (empty board)`
 for a board with no lists.
+
+Under :guilabel:`Color`, the board starts with the default look. To give it a
+colour straight away, click :guilabel:`Choose color`: the
+:guilabel:`Change Color` dialog opens, as from a board's tile (see
+:ref:`manual-colours`), and **Save** gives the new board that colour;
+:guilabel:`Reset to default` takes it back. With a template, the board gets
+the colour you gave the template, shown there, unless you choose another. If
+you do, the template's lists without a colour of their own take it too, as
+lists you add later do. Choosing a template after a colour keeps the colour
+you chose. Like any board colour it is yours alone, and you can change it
+later from the tile's menu.
 
 Starring and reordering
 ~~~~~~~~~~~~~~~~~~~~~~~

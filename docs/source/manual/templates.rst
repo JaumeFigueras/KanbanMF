@@ -9,8 +9,9 @@ Creating a template
 -------------------
 
 In the :guilabel:`Templates` section of the boards overview, click
-:guilabel:`New Template`, give it a name and click **Save**. It opens like any
-board, marked :guilabel:`Template`.
+:guilabel:`New Template`, give it a name and, if you like, a colour (as for a
+board, see :doc:`boards`), and click **Save**. It opens like any board, marked
+:guilabel:`Template`.
 
 .. figure:: img/template-board.png
    :alt: A template with four empty lists.
@@ -30,8 +31,10 @@ of the :guilabel:`Create a new Board` dialog (see :doc:`boards`). The new
 board gets:
 
 - a copy of the template's lists, in the same order;
-- the board and list colours *you* chose on the template. Anyone else gets
-  their own colours, or the default.
+- the board and list colours *you* chose on the template. If you choose
+  another colour for the board in the dialog, the board gets that one, and
+  so do the lists you gave no colour. Anyone else gets their own colours, or
+  the default.
 
 The board and the template are independent from then on: changing the
 template later doesn't change boards already made from it.

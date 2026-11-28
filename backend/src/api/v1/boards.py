@@ -142,7 +142,7 @@ async def _read_as_owner(
 
 
 async def _copy_template_into(
-    template: Board, board: Board, user_id: uuid.UUID, db: AsyncSession
+    template: Board, board: Board, user_id: uuid.UUID, db: AsyncSession, board_color: str | None = None
 ) -> None:
     """Copy a template's live lists, their order and user_id's own colors into board.
 
@@ -150,8 +150,11 @@ async def _copy_template_into(
     colors user_id has set on the template (board and lists) are carried
     over, and only as user_id's colors on the new board: anyone the board is
     later shared with starts from the default colors, whatever they had set
-    on the template. The copy is a one-off — later edits to the template
-    don't reach boards already made from it.
+    on the template. A board_color given (chosen as the board is created) is
+    the board's instead of the template's, and the lists without a color of
+    user_id's take it, as a list added later would; the others keep theirs.
+    The copy is a one-off — later edits to the template don't reach boards
+    already made from it.
     """
     lists_result = await db.execute(
         select(BoardList)
@@ -182,24 +185,25 @@ async def _copy_template_into(
     if new_ids:
         db.add(UIBoardListOrder(board_id=board.id, list_ids=list(new_ids.values())))
 
-        list_colors = await db.execute(
+        list_colors = dict((await db.execute(
             select(UIListColor.list_id, UIListColor.color).where(
                 UIListColor.user_id == user_id,
                 UIListColor.list_id.in_(new_ids.keys()),
             )
-        )
-        db.add_all(
-            UIListColor(user_id=user_id, list_id=new_ids[list_id], color=color)
-            for list_id, color in list_colors.all()
-        )
+        )).all())
+        for list_id, new_id in new_ids.items():
+            color = list_colors.get(list_id, board_color)
+            if color is not None:
+                db.add(UIListColor(user_id=user_id, list_id=new_id, color=color))
 
-    board_color = await db.execute(
-        select(UIBoardColor.color).where(
-            UIBoardColor.user_id == user_id,
-            UIBoardColor.board_id == template.id,
-        )
-    )
-    color = board_color.scalar_one_or_none()
+    color = board_color
+    if color is None:
+        color = (await db.execute(
+            select(UIBoardColor.color).where(
+                UIBoardColor.user_id == user_id,
+                UIBoardColor.board_id == template.id,
+            )
+        )).scalar_one_or_none()
     if color is not None:
         db.add(UIBoardColor(user_id=user_id, board_id=board.id, color=color))
 
@@ -295,7 +299,8 @@ async def create_board(
     """Create a new board (or template) and append it to the owner's board order.
 
     With template_id, the template's lists are copied into the new board —
-    see :func:`_copy_template_into`.
+    see :func:`_copy_template_into`. A color is saved as the creator's own
+    color for the board, over their color of the template.
     """
     template: Board | None = None
     if body.template_id is not None:
@@ -310,7 +315,9 @@ async def create_board(
     await db.flush()
 
     if template is not None:
-        await _copy_template_into(template, board, current_user.id, db)
+        await _copy_template_into(template, board, current_user.id, db, board_color=body.color)
+    elif body.color is not None:
+        db.add(UIBoardColor(user_id=current_user.id, board_id=board.id, color=body.color))
 
     if body.is_template:
         await _append_to_order(current_user.id, "template_ids", board.id, db)
