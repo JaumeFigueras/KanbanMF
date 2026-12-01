@@ -127,8 +127,8 @@ again**. While you work, what couldn't be loaded or saved says so in the
 same way.
 
 **Sign out** — the last item of the user menu, or the icon at the right of
-the top bar — signs you out of the browser you are using. You stay signed in
-on your other devices.
+the top bar (not on a phone, where it's only in the menu) — signs you out of
+the browser you are using. You stay signed in on your other devices.
 
 If KanbanMF can't be reached when you sign out, the page signs you out
 anyway, and the sign-in page warns you that this device may still be signed

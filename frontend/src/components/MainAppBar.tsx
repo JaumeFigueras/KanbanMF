@@ -284,11 +284,15 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
             </ButtonBase>
           </Tooltip>
 
-          <Tooltip title={t('boards.signOut')}>
-            <IconButton color="inherit" onClick={handleSignOut} sx={{ ml: 1 }}>
-              <Logout />
-            </IconButton>
-          </Tooltip>
+          {/* Not on a phone, where the bar has no room for it: the menu's
+              last entry signs out too. */}
+          {!isPhone && (
+            <Tooltip title={t('boards.signOut')}>
+              <IconButton color="inherit" onClick={handleSignOut} sx={{ ml: 1 }}>
+                <Logout />
+              </IconButton>
+            </Tooltip>
+          )}
 
           <Menu
             id="profile-menu"

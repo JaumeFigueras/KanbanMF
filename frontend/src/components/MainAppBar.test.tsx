@@ -384,6 +384,17 @@ describe('MainAppBar', () => {
       await waitFor(() => expect(address()).toBe('/signin'))
       expect(signedOut.requests).toHaveLength(1)
     })
+
+    it('is the only way to sign out on a phone, which has no Sign out button', async () => {
+      onPhone()
+      profileServer()
+      const { user } = renderBar()
+      await screen.findByText('Emma Wilson')
+
+      expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+      await openProfileMenu(user)
+      expect(entry('Sign out')).toBeInTheDocument()
+    })
   })
 
   describe('the time tracker button', () => {
