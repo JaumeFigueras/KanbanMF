@@ -29,6 +29,26 @@ const darkOptions: ThemeOptions = {
   },
 }
 
+// On a phone every dialog comes to 8 px from the screen's edges, as the boards
+// page's sections do, instead of MUI's 32 px; a full-screen one keeps none.
+const phoneDialogs: ThemeOptions = {
+  components: {
+    MuiDialog: {
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            '&:not(.MuiDialog-paperFullScreen)': {
+              margin: theme.spacing(1),
+              maxHeight: `calc(100% - ${theme.spacing(2)})`,
+              '&.MuiDialog-paperFullWidth': { width: `calc(100% - ${theme.spacing(2)})` },
+            },
+          },
+        }),
+      },
+    },
+  },
+}
+
 // MUI's own translations, for what KanbanMF doesn't give it itself (the date
 // pickers' week numbers and range texts, the empty field's sections...).
 // English needs none: it is MUI's own language.
@@ -90,5 +110,5 @@ function muiTexts(language: string): ThemeOptions {
 
 // The app's theme: light or dark, with MUI's texts in the given language.
 export function appTheme(dark: boolean, language: string) {
-  return createTheme(dark ? darkOptions : lightOptions, ...(MUI_LOCALES[language] ?? []), muiTexts(language))
+  return createTheme(dark ? darkOptions : lightOptions, phoneDialogs, ...(MUI_LOCALES[language] ?? []), muiTexts(language))
 }

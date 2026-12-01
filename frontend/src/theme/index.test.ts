@@ -101,6 +101,25 @@ describe('appTheme', () => {
     })
   })
 
+  // jsdom has no layout: what a phone shows was measured in a browser.
+  it.each([
+    [false, 'en'],
+    [true, 'ca'],
+  ])("brings every dialog to 8 px from a phone screen's edges (dark: %s, %s)", (dark, language) => {
+    const theme = appTheme(dark, language)
+    const paper = theme.components?.MuiDialog?.styleOverrides?.paper as (props: { theme: typeof theme }) => object
+
+    expect(paper({ theme })).toEqual({
+      [theme.breakpoints.down('sm')]: {
+        '&:not(.MuiDialog-paperFullScreen)': {
+          margin: '8px',
+          maxHeight: 'calc(100% - 16px)',
+          '&.MuiDialog-paperFullWidth': { width: 'calc(100% - 16px)' },
+        },
+      },
+    })
+  })
+
   it("writes the calendar's weekdays in two letters, in the calendar's language", () => {
     const formatter = appTheme(false, 'en').components?.MuiDateCalendar?.defaultProps?.dayOfWeekFormatter
     const week = (locale: string) =>

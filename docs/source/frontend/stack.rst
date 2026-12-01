@@ -455,7 +455,10 @@ Theming and colours
 
 ``appTheme(dark, language)`` (``src/theme/index.ts``) builds the MUI theme:
 light or dark, with MUI's own texts in the given language (see
-:ref:`below <frontend-mui-texts>`). ``AppThemeProvider`` builds it again when
+:ref:`below <frontend-mui-texts>`). On a phone (``breakpoints.down('sm')``)
+it brings every dialog to 8 px from the screen's edges, as the boards page's
+sections are, instead of MUI's 32 px: one rule for all of them, so no dialog
+is narrower than another. ``AppThemeProvider`` builds it again when
 either changes: ``ThemeToggleContext`` switches light and dark and remembers
 the choice in ``localStorage``, per browser, and the language comes from
 i18next. Board, list and card colours come from the

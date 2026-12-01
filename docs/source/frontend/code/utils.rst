@@ -103,7 +103,8 @@ Small pure helpers, with no React in them:
    ``appTheme(dark, language)``: the MUI theme, light or dark (the dark one
    uses purple as its primary colour), with MUI's own texts in the given
    language — the drop-downs', the alerts' and the date pickers' — and
-   two-letter weekdays in the calendar.
+   two-letter weekdays in the calendar. On a phone, every dialog comes to
+   8 px from the screen's edges.
 
 ``AppThemeProvider.tsx``
    Hands that theme to MUI, building it again when the light/dark choice
