@@ -639,8 +639,9 @@ export default function Boards() {
       {/* ── Main content ─────────────────────────────────────────────────── */}
 
       <Toolbar />{/* spacer for the fixed AppBar */}
-      {/* Half the space above and below New and Overdue on a phone. */}
-      <Box sx={{ mt: { xs: 2, sm: 4 }, px: 3 }}>
+      {/* On a phone, half the space above and below New and Overdue, and the
+          sections almost as wide as the screen: 8 px from its edges. */}
+      <Box sx={{ mt: { xs: 2, sm: 4 }, px: { xs: 1, sm: 3 } }}>
         {/* The page's two actions, side by side on any screen: New, the main
             one, and Overdue, a link to its own page. Their words are short to
             fit a phone; their names, for screen readers, say more. The phone's
