@@ -207,7 +207,7 @@ async function typeIntoName(user: ReturnType<typeof renderDialog>['user'], text:
 }
 
 // The start, due and end date fields, in that order.
-const dateField = (index: number) => screen.getByRole('group', { name: ['Start Date', 'Due date', 'End date'][index] })
+const dateField = (index: number) => screen.getByRole('group', { name: ['Start', 'Due', 'End'][index] })
 // What a date field shows, section by section: "05|03|2026|10|30".
 const shownDate = (index: number) => within(dateField(index)).getAllByRole('spinbutton').map((s) => s.textContent).join('|')
 // Types digits into a date field from its first section, as a person does.
@@ -1573,7 +1573,7 @@ describe('CardDialog', () => {
     it('names each date field, and each remove button after its date', () => {
       fakeBackend()
       renderDialog({ ...CARD, start_at: '2026-03-02T08:00:00Z', due_at: '2026-03-05T16:00:00Z', end_at: '2026-03-04T12:00:00Z' })
-      for (const name of ['Start Date', 'Due date', 'End date']) {
+      for (const name of ['Start', 'Due', 'End']) {
         expect(screen.getByRole('group', { name })).toBeInTheDocument()
       }
       for (const name of ['Remove the start date', 'Remove the due date', 'Remove the end date']) {

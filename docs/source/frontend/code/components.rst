@@ -33,7 +33,9 @@ The board
    :guilabel:`Archive All Cards`), ``CreateListDialog``, ``RenameListDialog``, ``ChangeListColorDialog``,
    ``CardItem`` (a draggable card with its menu) around ``CardFace`` (what
    a card shows, reused on the overdue and search pages), ``CardDialog`` (create and edit,
-   with labels, dates, people and checklists), ``CardDateField``,
+   with labels, dates, people and checklists), ``CardDateField`` (a date's
+   label, field and remove button: three cells of the dialog's grid of dates,
+   so the fields line up),
    ``ChangeCardColorDialog``, ``CopyCardDialog`` (also used to extract a
    checklist item into a card), ``ArchivedListsView`` (the archive, which can
    outline one card: where a search of the archive leads; on a phone its

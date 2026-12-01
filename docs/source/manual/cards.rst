@@ -62,7 +62,8 @@ Card name and Description
    Click **+** to pick which of the board's labels the card has.
 
 :guilabel:`Dates`
-   Three optional dates, each with a date and a time. The *start date* is
+   Three optional dates, :guilabel:`Start`, :guilabel:`Due` and
+   :guilabel:`End`, each with a date and a time. The *start date* is
    when work begins and must come before the end date. The *due date* is the
    deadline: it drives the colour on the card, the overdue tasks page and the
    e-mail reminders. The *end date* records when the card was finished, and

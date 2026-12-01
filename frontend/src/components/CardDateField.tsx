@@ -29,6 +29,10 @@ function roundToNearestFiveMinutes(d: Dayjs): Dayjs {
 // (rather than a Popper anchored to the field), and its field is natively
 // editable — the user can type the date/time directly or click to open the
 // picker. onError surfaces MUI's own format/range validation.
+//
+// The label, the field and the remove button are three cells of the grid the
+// dialog lays its dates out in (this box itself draws nothing), so the fields
+// of the three dates line up whatever their labels' lengths.
 export default function CardDateField({ label, removeLabel, value, onChange, onIncompleteChange }: Props) {
   const { t } = useTranslation()
   const labelId = useId()
@@ -69,41 +73,42 @@ export default function CardDateField({ label, removeLabel, value, onChange, onI
   }
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-      <Typography id={labelId} variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+    <Box sx={{ display: 'contents' }} onKeyUp={readTyped} onBlur={readTyped}>
+      <Typography id={labelId} variant="body2" color="text.secondary" sx={{ mr: { xs: 1, sm: 2 } }}>
         {label}
       </Typography>
-      <Box sx={{ display: 'flex', alignItems: 'center' }} onKeyUp={readTyped} onBlur={readTyped}>
-        <MobileDateTimePicker
-          key={fieldKey}
-          value={value}
-          onChange={onChange}
-          onError={handleError}
-          referenceDate={referenceDate}
-          onOpen={() => setReferenceDate(roundToNearestFiveMinutes(dayjs()))}
-          slotProps={{
-            field: { fieldRef },
-            textField: {
-              size: 'small',
-              error: invalid,
-              helperText: invalid ? t('board.invalidDateTime') : undefined,
-              sx: { width: 230 },
-              // The field (a group of day, month… sections) takes its name
-              // from the label beside it.
-              slotProps: { input: { 'aria-labelledby': labelId } },
-            },
-          }}
-        />
-        <IconButton
-          size="small"
-          aria-label={removeLabel}
-          disabled={!hasText}
-          onClick={remove}
-          sx={{ visibility: hasText ? 'visible' : 'hidden' }}
-        >
-          <Delete fontSize="small" />
-        </IconButton>
-      </Box>
+      <MobileDateTimePicker
+        key={fieldKey}
+        value={value}
+        onChange={onChange}
+        onError={handleError}
+        referenceDate={referenceDate}
+        onOpen={() => setReferenceDate(roundToNearestFiveMinutes(dayjs()))}
+        slotProps={{
+          field: { fieldRef },
+          textField: {
+            size: 'small',
+            error: invalid,
+            helperText: invalid ? t('board.invalidDateTime') : undefined,
+            // As wide as its cell. On a phone, the calendar button's own
+            // padding is the gap after the date, which then fits at 320 px.
+            fullWidth: true,
+            sx: { '& .MuiInputAdornment-positionEnd': { ml: { xs: 0, sm: 1 } } },
+            // The field (a group of day, month… sections) takes its name
+            // from the label beside it.
+            slotProps: { input: { 'aria-labelledby': labelId } },
+          },
+        }}
+      />
+      <IconButton
+        size="small"
+        aria-label={removeLabel}
+        disabled={!hasText}
+        onClick={remove}
+        sx={{ visibility: hasText ? 'visible' : 'hidden' }}
+      >
+        <Delete fontSize="small" />
+      </IconButton>
     </Box>
   )
 }

@@ -332,6 +332,12 @@ function SortableChecklistRow({
   )
 }
 
+// The members and the assignees, side by side after the creator. On a phone
+// each starts as wide as its avatars on one line and shrinks, down to its
+// title or one avatar, when both don't fit; elsewhere half the room each, at
+// least 140 px.
+const PEOPLE_GROUP_SX = { flex: { xs: '1 1 auto', sm: 1 }, minWidth: { sm: 140 } }
+
 interface Props {
   open: boolean
   onClose: () => void
@@ -713,23 +719,34 @@ export default function CardDialog({
         </Typography>
 
         <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={dayjsLocale}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+          {/* Label, field and remove button in columns, so the fields line
+              up: on a phone each field takes what's left of the line, beside
+              the shortest labels that say which date it is; elsewhere 230 px
+              at the right. */}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'auto minmax(0, 1fr) auto', sm: '1fr 230px auto' },
+              alignItems: 'center',
+              rowGap: 0.25,
+            }}
+          >
             <CardDateField
-              label={t('board.startDate')}
+              label={t('board.startLabel')}
               removeLabel={t('board.removeStartDate')}
               value={startAt}
               onChange={setStartAt}
               onIncompleteChange={(start) => setIncompleteDates((prev) => ({ ...prev, start }))}
             />
             <CardDateField
-              label={t('board.dueDate')}
+              label={t('board.dueLabel')}
               removeLabel={t('board.removeDueDate')}
               value={dueAt}
               onChange={setDueAt}
               onIncompleteChange={(due) => setIncompleteDates((prev) => ({ ...prev, due }))}
             />
             <CardDateField
-              label={t('board.endDate')}
+              label={t('board.endLabel')}
               removeLabel={t('board.removeEndDate')}
               value={endAt}
               onChange={setEndAt}
@@ -747,7 +764,10 @@ export default function CardDialog({
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+        {/* The creator, members and assignees on one line; the members and
+            the assignees put their avatars (and +) on more lines when they
+            don't fit. */}
+        <Box sx={{ display: 'flex', gap: 3 }}>
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
               {t('board.creator')}
@@ -767,7 +787,7 @@ export default function CardDialog({
             )}
           </Box>
 
-          <Box sx={{ flex: 1, minWidth: 140 }}>
+          <Box sx={PEOPLE_GROUP_SX}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
               {t('board.members')}
             </Typography>
@@ -790,7 +810,7 @@ export default function CardDialog({
             </Box>
           </Box>
 
-          <Box sx={{ flex: 1, minWidth: 140 }}>
+          <Box sx={PEOPLE_GROUP_SX}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
               {t('board.assignees')}
             </Typography>
