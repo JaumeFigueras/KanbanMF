@@ -98,6 +98,8 @@ const ca = {
     color: 'Color',
     defaultColor: 'Predeterminat',
     chooseColor: 'Tria el color',
+    // The create board dialog's button, beside the colour; chooseColor is its name.
+    choose: 'Tria',
     archiveBoard: 'Arxiva el tauler',
     star: 'Destaca',
     unstar: 'Treu de destacats',

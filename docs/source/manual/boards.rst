@@ -46,8 +46,8 @@ overview without affecting yours.
 Creating a board
 ~~~~~~~~~~~~~~~~
 
-Click :guilabel:`New`, type its name and click **Save**. Tick
-:guilabel:`Starred` to star it straight away.
+Click :guilabel:`New`, type its name and click **Save**. To star it straight
+away, click the star at the right of its name, which fills in.
 
 .. figure:: img/create-board.png
    :alt: The dialog to create a board, with a template chosen, the lists it
@@ -61,7 +61,7 @@ lists — the dialog previews them. Leave it on :guilabel:`None (empty board)`
 for a board with no lists.
 
 Under :guilabel:`Color`, the board starts with the default look. To give it a
-colour straight away, click :guilabel:`Choose color`: the
+colour straight away, click :guilabel:`Choose`, the button with a palette: the
 :guilabel:`Change Color` dialog opens, as from a board's tile (see
 :ref:`manual-colours`), and **Save** gives the new board that colour;
 :guilabel:`Reset to default` takes it back. With a template, the board gets

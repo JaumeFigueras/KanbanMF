@@ -211,7 +211,7 @@ describe('Boards', () => {
       await user.click(screen.getByRole('button', { name: 'Create a new Board' }))
       const dialog = await screen.findByRole('dialog', { name: 'Create a new Board' })
       await user.type(within(dialog).getByRole('textbox', { name: /^Board name/ }), '  Launch plan ')
-      await user.click(within(dialog).getByRole('checkbox', { name: 'Starred' }))
+      await user.click(within(dialog).getByRole('button', { name: 'Starred' }))
       await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
       await waitFor(() => expect(sectionTitle('My Boards')).toBe('My Boards (2)'))

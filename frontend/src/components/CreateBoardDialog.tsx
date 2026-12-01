@@ -3,18 +3,20 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
+  IconButton,
+  InputAdornment,
   MenuItem,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
+import { Palette, Star, StarBorder } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import type { BoardColorsRead, BoardListOrderRead, BoardListRead, BoardRead } from '../types/board'
 import { apiFetch } from '../api/client'
@@ -32,7 +34,7 @@ interface Props {
   onClose: () => void
   onCreated: (board: BoardRead) => void
   // 'template' creates a template instead: different wording, and no star
-  // checkbox since templates are never starred.
+  // since templates are never starred.
   mode?: 'board' | 'template'
   // Templates the new board can start from, in the Templates section's order.
   // Board mode only; with none, the picker isn't shown.
@@ -161,11 +163,33 @@ export default function CreateBoardDialog({
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
+            {/* A board's star sits in its name's box: the tiles' star, but a
+                toggle here, named "Starred" and saying whether it's on, as it
+                sets the new board's star rather than starring at once. */}
             <TextField
               label={t(isTemplate ? 'boards.templateName' : 'boards.boardName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              slotProps={{ htmlInput: { maxLength: 255 } }}
+              slotProps={{
+                htmlInput: { maxLength: 255 },
+                input: isTemplate ? undefined : {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <Tooltip title={t(starred ? 'boards.unstar' : 'boards.star')}>
+                        <IconButton
+                          edge="end"
+                          aria-label={t('boards.starred')}
+                          aria-pressed={starred}
+                          onClick={() => setStarred(!starred)}
+                          sx={{ color: starred ? 'primary.main' : 'action.active' }}
+                        >
+                          {starred ? <Star /> : <StarBorder />}
+                        </IconButton>
+                      </Tooltip>
+                    </InputAdornment>
+                  ),
+                },
+              }}
               fullWidth
               required
               autoFocus
@@ -232,43 +256,48 @@ export default function CreateBoardDialog({
                         </Box>}
               </Box>
             )}
-            {/* The colour the board will get, picked in the same colour dialog
-                as a board's tile opens. */}
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                {t('boards.color')}
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 0.5 }}>
-                <Box
-                  sx={{
-                    width: 24,
-                    height: 24,
-                    flexShrink: 0,
-                    borderRadius: 0.5,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    bgcolor: boardColor ?? 'background.paper',
-                  }}
-                />
-                <Typography variant="body2" sx={{ flex: 1 }}>
-                  {boardColor ?? t('boards.defaultColor')}
-                </Typography>
-                <Button size="small" onClick={() => setColorDialogOpen(true)}>
-                  {t('boards.chooseColor')}
-                </Button>
-              </Box>
-            </Box>
-            {!isTemplate && (
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={starred}
-                    onChange={(e) => setStarred(e.target.checked)}
-                  />
-                }
-                label={t('boards.starred')}
-              />
-            )}
+            {/* The colour the board will get, in a box like the fields above
+                (a read-only one), picked in the same colour dialog as a board's
+                tile opens. The button says "Choose"; its name, for screen
+                readers, "Choose color". */}
+            <TextField
+              label={t('boards.color')}
+              value={boardColor ?? t('boards.defaultColor')}
+              fullWidth
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { readOnly: true },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Box
+                        sx={{
+                          width: 24,
+                          height: 24,
+                          borderRadius: 0.5,
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          bgcolor: boardColor ?? 'background.paper',
+                        }}
+                      />
+                    </InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <Button
+                        variant="contained"
+                        size="small"
+                        startIcon={<Palette />}
+                        onClick={() => setColorDialogOpen(true)}
+                        aria-label={t('boards.chooseColor')}
+                      >
+                        {t('boards.choose')}
+                      </Button>
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>

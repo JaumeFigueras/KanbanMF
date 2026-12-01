@@ -74,8 +74,9 @@ function templateSelect() {
   return screen.getByRole('combobox', { name: 'Template' })
 }
 
-function starBox() {
-  return screen.getByRole('checkbox', { name: 'Starred' })
+// The star in the name's box: a toggle, pressed when the board will be starred.
+function star() {
+  return screen.getByRole('button', { name: 'Starred' })
 }
 
 function button(name: string) {
@@ -92,10 +93,10 @@ function preview() {
   return screen.getByText('Lists to be created').parentElement!
 }
 
-// The colour: its caption, then the colour the board will get and the button
-// that opens the colour dialog.
-function colorSection() {
-  return screen.getByText('Color').parentElement!
+// The colour the board will get: a read-only field, with the button that
+// opens the colour dialog.
+function colorField() {
+  return screen.getByRole('textbox', { name: 'Color' })
 }
 
 // The Change Color dialog Choose color opens, the one a board's tile opens.
@@ -128,7 +129,7 @@ describe('CreateBoardDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Create a new Board' })).toBeInTheDocument()
     expect(nameField()).toHaveValue('')
     expect(nameField()).toHaveAttribute('maxlength', '255')
-    expect(starBox()).not.toBeChecked()
+    expect(star()).toHaveAttribute('aria-pressed', 'false')
     expect(templateSelect()).toHaveTextContent('None (empty board)')
   })
 
@@ -149,11 +150,12 @@ describe('CreateBoardDialog', () => {
     expect(onCreated).toHaveBeenCalledWith(CREATED)
   })
 
-  it('creates it starred when ticked', async () => {
+  it('creates it starred when its star is pressed', async () => {
     const created = creates()
     const { user, onClose } = renderDialog()
     await user.type(nameField(), 'Website relaunch')
-    await user.click(starBox())
+    await user.click(star())
+    expect(star()).toHaveAttribute('aria-pressed', 'true')
     await user.click(button('Save'))
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(created.requests.map((r) => r.body)).toEqual([expect.objectContaining({ is_starred: true })])
@@ -203,7 +205,7 @@ describe('CreateBoardDialog', () => {
     await chooseTemplate(user, 'Sprint')
     await waitFor(() => expect(preview()).toHaveTextContent('Lists to be createdDoneBacklogDoing'))
     expect(screen.getByText('Backlog')).toHaveStyle({ borderColor: '#9C27B0' })
-    expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
+    expect(colorField()).toHaveValue('Default')
   })
 
   it('shows a spinner while the preview loads', async () => {
@@ -231,7 +233,7 @@ describe('CreateBoardDialog', () => {
 
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
     expect(preview()).not.toHaveTextContent('Backlog')
-    expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
+    expect(colorField()).toHaveValue('Default')
     held.release()
     await waitFor(() => expect(preview()).toHaveTextContent('Ideas'))
   })
@@ -268,7 +270,7 @@ describe('CreateBoardDialog', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(preview()).toHaveTextContent('Lists to be createdIdeas')
-    expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
+    expect(colorField()).toHaveValue('Default')
   })
 
   it("keeps the last template's preview when an earlier one fails late", async () => {
@@ -302,7 +304,7 @@ describe('CreateBoardDialog', () => {
     const created = creates()
     const { user, onClose } = renderDialog({ mode: 'template' })
     expect(screen.getByRole('dialog', { name: 'Create a new Template' })).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Starred' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Starred' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Template' })).not.toBeInTheDocument()
 
     await user.type(nameField('Template name'), ' Sprint 2 ')
@@ -357,7 +359,7 @@ describe('CreateBoardDialog', () => {
     templatesHave()
     const { user, reopen } = renderDialog()
     await user.type(nameField(), '   ')
-    await user.click(starBox())
+    await user.click(star())
     await chooseTemplate(user, 'Sprint')
     await waitFor(() => expect(preview()).toHaveTextContent('Backlog'))
     await pickColor(user, '#4CAF50')
@@ -367,10 +369,10 @@ describe('CreateBoardDialog', () => {
     reopen()
 
     expect(nameField()).toHaveValue('')
-    expect(starBox()).not.toBeChecked()
+    expect(star()).toHaveAttribute('aria-pressed', 'false')
     expect(templateSelect()).toHaveTextContent('None (empty board)')
     expect(screen.queryByText('Lists to be created')).not.toBeInTheDocument()
-    expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
+    expect(colorField()).toHaveValue('Default')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
@@ -384,10 +386,12 @@ describe('CreateBoardDialog', () => {
   })
 
   describe('the colour', () => {
-    it('starts at the default, with the colour dialog closed', () => {
+    it('starts at the default, in a read-only field, with the colour dialog closed', () => {
       renderDialog()
-      expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
-      expect(button('Choose color')).toBeInTheDocument()
+      expect(colorField()).toHaveValue('Default')
+      expect(colorField()).toHaveAttribute('readonly')
+      // "Choose" on screen; the name says what it chooses.
+      expect(button('Choose color')).toHaveTextContent(/^Choose$/)
       expect(screen.queryByRole('dialog', { name: 'Change Color' })).not.toBeInTheDocument()
     })
 
@@ -402,7 +406,7 @@ describe('CreateBoardDialog', () => {
       await user.click(inColorDialog('Save'))
       await colorDialogClosed()
 
-      expect(within(colorSection()).getByText('#4CAF50')).toBeInTheDocument()
+      expect(colorField()).toHaveValue('#4CAF50')
       await user.click(button('Save'))
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       expect(created.requests.map((r) => r.body)).toEqual([
@@ -438,7 +442,7 @@ describe('CreateBoardDialog', () => {
       await user.click(inColorDialog('Cancel'))
       await colorDialogClosed()
 
-      expect(within(colorSection()).getByText('#4CAF50')).toBeInTheDocument()
+      expect(colorField()).toHaveValue('#4CAF50')
       await user.click(button('Save'))
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       expect(created.requests.map((r) => r.body)).toEqual([expect.objectContaining({ color: '#4CAF50' })])
@@ -454,7 +458,7 @@ describe('CreateBoardDialog', () => {
       await user.click(inColorDialog('Reset to default'))
       await colorDialogClosed()
 
-      expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
+      expect(colorField()).toHaveValue('Default')
       await user.click(button('Save'))
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       expect(created.requests.map((r) => r.body)).toEqual([expect.objectContaining({ color: null })])
@@ -468,7 +472,7 @@ describe('CreateBoardDialog', () => {
 
       await chooseTemplate(user, 'Sprint')
 
-      await waitFor(() => expect(within(colorSection()).getByText(SPRINT_COLOR)).toBeInTheDocument())
+      await waitFor(() => expect(colorField()).toHaveValue(SPRINT_COLOR))
       await user.click(button('Save'))
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       // No colour of its own: the server copies the template's.
@@ -481,13 +485,13 @@ describe('CreateBoardDialog', () => {
       templatesHave(undefined, { 'board-11': SPRINT_COLOR, 'board-12': '#445566' })
       const { user } = renderDialog()
       await chooseTemplate(user, 'Sprint')
-      await waitFor(() => expect(within(colorSection()).getByText(SPRINT_COLOR)).toBeInTheDocument())
+      await waitFor(() => expect(colorField()).toHaveValue(SPRINT_COLOR))
 
       await chooseTemplate(user, /^Kanban/)
-      await waitFor(() => expect(within(colorSection()).getByText('#445566')).toBeInTheDocument())
+      await waitFor(() => expect(colorField()).toHaveValue('#445566'))
 
       await chooseTemplate(user, 'None (empty board)')
-      expect(within(colorSection()).getByText('Default')).toBeInTheDocument()
+      expect(colorField()).toHaveValue('Default')
     })
 
     it("opens the colour dialog at the template's colour", async () => {
@@ -496,7 +500,7 @@ describe('CreateBoardDialog', () => {
       const { user, onClose } = renderDialog()
       await user.type(nameField(), 'Website relaunch')
       await chooseTemplate(user, 'Sprint')
-      await waitFor(() => expect(within(colorSection()).getByText(SPRINT_COLOR)).toBeInTheDocument())
+      await waitFor(() => expect(colorField()).toHaveValue(SPRINT_COLOR))
 
       await user.click(button('Choose color'))
 
@@ -518,7 +522,7 @@ describe('CreateBoardDialog', () => {
       await chooseTemplate(user, 'Sprint')
       await waitFor(() => expect(preview()).toHaveTextContent('Backlog'))
 
-      expect(within(colorSection()).getByText('#4CAF50')).toBeInTheDocument()
+      expect(colorField()).toHaveValue('#4CAF50')
       await user.click(button('Save'))
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       expect(created.requests.map((r) => r.body)).toEqual([
@@ -530,14 +534,14 @@ describe('CreateBoardDialog', () => {
       templatesHave()
       const { user } = renderDialog()
       await chooseTemplate(user, 'Sprint')
-      await waitFor(() => expect(within(colorSection()).getByText(SPRINT_COLOR)).toBeInTheDocument())
+      await waitFor(() => expect(colorField()).toHaveValue(SPRINT_COLOR))
       await pickColor(user, '#4CAF50')
 
       await user.click(button('Choose color'))
       await user.click(inColorDialog('Reset to default'))
       await colorDialogClosed()
 
-      expect(within(colorSection()).getByText(SPRINT_COLOR)).toBeInTheDocument()
+      expect(colorField()).toHaveValue(SPRINT_COLOR)
     })
 
     it("previews the template's lists without a colour of their own in the colour picked", async () => {

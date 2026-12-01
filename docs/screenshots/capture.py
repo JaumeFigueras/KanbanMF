@@ -245,6 +245,9 @@ def create_board(s: Shooter) -> None:
     s.dialog().get_by_label(s.t("boards.useTemplate")).click()
     s.page.get_by_role("option", name=s.text["template"][0]).click()
     s.dialog().get_by_label(s.t("boards.boardName")).fill(s.text["template"][0])
+    # The template's option was under the pointer, where the Color field now
+    # is: hovered, its border would be drawn dark.
+    s.page.mouse.move(0, 0)
     s.settle(300)
     s.save("create-board", s.dialog())
     s.escape()

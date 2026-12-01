@@ -98,6 +98,8 @@ const en = {
     color: 'Color',
     defaultColor: 'Default',
     chooseColor: 'Choose color',
+    // The create board dialog's button, beside the colour; chooseColor is its name.
+    choose: 'Choose',
     archiveBoard: 'Archive Board',
     star: 'Star',
     unstar: 'Unstar',
