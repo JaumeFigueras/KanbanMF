@@ -22,10 +22,11 @@ interface Props {
 }
 
 // A read-only echo of BoardListColumn for the pages that gather cards from
-// many boards (overdue tasks, search results): same 330px column, same tints,
-// same card face — but no drag handles, menus or add buttons, since nothing
-// here is editable in place. Opening a card is the column's only
-// interaction; the page decides where it leads.
+// many boards (overdue tasks, search results): same column (330px, or on a
+// phone nearly the screen's width), same tints, same card face — but no drag
+// handles, menus or add buttons, since nothing here is editable in place.
+// Opening a card is the column's only interaction; the page decides where it
+// leads.
 //
 // Each card is a link (it was a card with a click handler, which the
 // keyboard couldn't reach), so it can also open in a new tab.
@@ -44,7 +45,9 @@ export default function CardListColumn({
     <Paper
       elevation={2}
       sx={{
-        width: 330,
+        // On a phone, as BoardListColumn: the row's width but for a sliver of
+        // the next list.
+        width: { xs: 'calc(100% - 24px)', sm: 330 },
         flexShrink: 0,
         borderRadius: 2,
         overflow: 'hidden',

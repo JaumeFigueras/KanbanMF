@@ -128,7 +128,7 @@ export default function ArchivedListsView({
     return () => clearTimeout(handle)
   }, [highlightShown])
 
-  // One 330px column per list — archived lists first (red header), then any
+  // One column per list — archived lists first (red header), then any
   // list whose own cards were archived individually while it stayed active
   // (plain header) — same column shape and card face as the live board.
   const columns = useMemo<ListColumn[]>(() => {
@@ -368,16 +368,18 @@ export default function ArchivedListsView({
         // Multi-column (masonry-like) flow: columns fill top-to-bottom and
         // wrap downward once the row is full, instead of growing endlessly
         // to the right — columns naturally vary in height with their cards.
-        <Box sx={{ p: 2, columnWidth: 330, columnGap: '16px' }}>
+        // On a phone that's one column: the lists one under another, as wide
+        // as the screen but for 8 px each side.
+        <Box sx={{ p: { xs: 1, sm: 2 }, columnWidth: 330, columnGap: '16px' }}>
           {columns.map(column => (
             <Paper
               key={column.listId}
               elevation={2}
               sx={{
-                width: 330,
+                width: { xs: '100%', sm: 330 },
                 display: 'inline-block',
                 breakInside: 'avoid',
-                mb: 2,
+                mb: { xs: 1, sm: 2 },
                 borderRadius: 2,
                 overflow: 'hidden',
                 border: column.archived

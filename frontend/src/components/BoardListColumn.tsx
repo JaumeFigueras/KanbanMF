@@ -210,7 +210,10 @@ export default function BoardListColumn({
         style={style}
         elevation={2}
         sx={{
-          width: 330,
+          // On a phone, the board's width but for a sliver of the next list,
+          // which shows there is more. The floating copy of a dragged list
+          // takes the width dnd-kit gives it, the list's own.
+          width: { xs: dragOverlay ? '100%' : 'calc(100% - 24px)', sm: 330 },
           flexShrink: 0,
           display: 'flex',
           flexDirection: 'column',

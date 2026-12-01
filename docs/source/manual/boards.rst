@@ -201,6 +201,10 @@ Each list's header has three controls: the four-arrow handle to drag the
 list to another position, **+** to add a card to it (see :doc:`cards`), and
 the list menu (☰).
 
+On a phone each list is nearly as wide as the screen, with a sliver of the
+next one at the right. Swipe sideways to go from list to list: the board
+always settles on one.
+
 .. figure:: img/list-menu.png
    :alt: A list with its menu open.
 
@@ -255,8 +259,9 @@ Archived lists and cards
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 :guilabel:`Archive` in the board's bar (on a phone, in its ⋮ menu) shows what
-has been archived on the board: archived lists, with their cards, and archived cards from lists that
-are still on the board.
+has been archived on the board: archived lists, with their cards, and
+archived cards from lists that are still on the board. On a phone they're
+shown one under another, as wide as the screen.
 
 .. figure:: img/archive-view.png
    :alt: The Archived Lists & Cards view.

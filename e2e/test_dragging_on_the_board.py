@@ -10,18 +10,11 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import expect
 
-from board_page import (CARD_HANDLES, card, column, drag_card, expect_cards, expect_lists, move_patch, open_board,
+from board_page import (card, column, drag_card, expect_cards, expect_lists, expect_shown, move_patch, open_board,
                         order_put)
-from dragging import (MOVE_FAILED, centre, changes, drag, eventually, heard, let_go, names, nothing_sent, pick_up,
-                      press)
+from dragging import MOVE_FAILED, centre, changes, drag, heard, let_go, nothing_sent, pick_up, press
 
 CARDS_FAILED = "This list's cards couldn't be loaded."
-
-
-def expect_shown(page, list_name, cards):
-    """The list's cards as they're seen during a drag, where the one dragged
-    would land."""
-    eventually(lambda: names(column(page, list_name).locator(CARD_HANDLES), "Move ", "y"), cards)
 
 
 def sort_by(page, mode):

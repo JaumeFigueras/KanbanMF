@@ -156,7 +156,8 @@ failures elsewhere.
 ``board_page.py``
    The board page: a list's column and a card, found by their handles'
    names (by CSS, as while a card is dragged its place is kept by a hidden
-   copy that the accessibility tree leaves out); ``expect_cards()`` and
+   copy that the accessibility tree leaves out); ``expect_cards()``,
+   ``expect_shown()`` (the cards as seen during a drag) and
    ``expect_lists()``; ``drag_card()``; ``open_board()``; and
    ``order_put()`` and ``move_patch()``, the changes a card's move sends.
 
@@ -190,6 +191,15 @@ The test files
    connection, a card moved meanwhile by someone else, a list still loading
    or that couldn't be loaded); the board's own rule for the arrow keys;
    what a screen reader is told, in Catalan too.
+
+``test_lists_on_a_phone.py``
+   Lists on a phone. On the board: each list the screen's width but for a
+   sliver of the next, at 390 and 320 px; a swipe settling on the next list;
+   a card held at the screen's edge scrolling the board, and reaching the
+   next list. The overdue tasks and the search results: their sections 8 px
+   from the screen's edges, as on the boards page, and a board's lists laid
+   out as on the board, a swipe settling there too. The board's archive
+   showing its lists one under another, as wide as the screen.
 
 ``test_dragging_board_tiles.py``
    The boards page's tiles, in each of its four sections: each person's

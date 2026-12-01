@@ -423,6 +423,13 @@ took out (which then showed twice). The lists asked for meanwhile, and those
 whose answer arrives meanwhile, are fetched once the last move under way is
 over (``cardFetchHoldRef`` in ``Board.tsx``).
 
+On a phone, a list is nearly as wide as the screen, and the board snaps a
+swipe to a list (CSS scroll snapping). Snapping is off while something is
+dragged: dnd-kit scrolls the board in small steps while the pointer is near
+its edge, and each of them would snap to the next list, taking the board to
+its last one at once. Let go, snapping comes back, and the board settles on
+the nearest list.
+
 Every reorder also works from the keyboard: each ``DndContext`` has dnd-kit's
 ``KeyboardSensor`` beside the pointer one, with ``sortableKeyboardCoordinates``
 for the arrow keys. The board needs a rule of its own: as its lists, cards and

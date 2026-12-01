@@ -166,6 +166,10 @@ Under :ref:`some sort orders <manual-sorting>` the position inside a list
 follows from the order chosen, and dragging only moves the card to another
 list.
 
+On a phone, where you see one list at a time, hold the card you drag at the
+screen's edge: the board scrolls towards the next lists. Move it away from the
+edge once it's over the list you want, and let go.
+
 Cards can't be moved to another board; copy the card there and archive the
 original instead.
 

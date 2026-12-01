@@ -29,6 +29,12 @@ def expect_cards(page, list_name, cards):
     eventually(lambda: names(column(page, list_name).locator(CARD_HANDLES), "Move "), cards)
 
 
+def expect_shown(page, list_name, cards):
+    """The list's cards as they're seen during a drag, where the one dragged
+    would land."""
+    eventually(lambda: names(column(page, list_name).locator(CARD_HANDLES), "Move ", "y"), cards)
+
+
 def expect_lists(page, lists):
     eventually(lambda: names(page.locator(LIST_HANDLES), "Move the list "), lists)
 

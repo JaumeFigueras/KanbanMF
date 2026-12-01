@@ -8,7 +8,9 @@ import {
   Button,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { ArrowBack, ExpandMore } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { loadJson } from '../api/client'
@@ -25,6 +27,8 @@ import type { OverdueBoardRead } from '../types/board'
 
 export default function OverdueTasks() {
   const { t } = useTranslation()
+  const theme = useTheme()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
 
   const [numberLocale, setNumberLocale] = useState('en')
   const [dateFormat, setDateFormat] = useState<DateFormat>('numeric')
@@ -78,8 +82,11 @@ export default function OverdueTasks() {
       />
 
       <Toolbar />{/* spacer for the fixed AppBar */}
-      <Box sx={{ mt: 4, px: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+      {/* On a phone, as on the boards page: half the space above and below
+          the title, and the boards' sections 8 px from the screen's edges,
+          with their names and lists 8 px inside. */}
+      <Box sx={{ mt: { xs: 2, sm: 4 }, px: { xs: 1, sm: 3 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: { xs: 1.5, sm: 3 } }}>
           <Button size="small" startIcon={<ArrowBack />} component={RouterLink} to="/boards">
             {t('overdue.backToBoards')}
           </Button>
@@ -102,8 +109,9 @@ export default function OverdueTasks() {
               onChange={(_, isExpanded) =>
                 setExpanded((prev) => ({ ...prev, [board.board_id]: isExpanded }))
               }
+              disableGutters={isPhone}
             >
-              <AccordionSummary expandIcon={<ExpandMore />}>
+              <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: { xs: 1, sm: 2 } }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {board.board_name} ({board.overdue_count})
                 </Typography>
@@ -121,8 +129,15 @@ export default function OverdueTasks() {
                   display: 'flex',
                   flexDirection: 'row',
                   alignItems: 'flex-start',
-                  gap: 2,
+                  gap: { xs: 1, sm: 2 },
                   overflowX: 'auto',
+                  // On a phone, as the board's lists: 8 px from the edges,
+                  // and a swipe settles on a list.
+                  px: { xs: 1, sm: 2 },
+                  pb: { xs: 1, sm: 2 },
+                  scrollSnapType: { xs: 'x mandatory', sm: 'none' },
+                  scrollPaddingInline: (theme) => theme.spacing(1),
+                  '& > *': { scrollSnapAlign: 'start' },
                 }}
               >
                 {board.lists.map((list) => (

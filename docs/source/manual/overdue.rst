@@ -25,6 +25,9 @@ How the page is laid out
   order.
 - Inside each list, the cards, oldest due date first.
 
+On a phone each list is nearly as wide as the screen, as on a board: swipe
+sideways to go from list to list.
+
 Boards, lists and cards keep the colours you gave them, and the cards look
 the same as on the board.
 

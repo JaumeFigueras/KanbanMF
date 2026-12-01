@@ -1233,13 +1233,20 @@ export default function Board() {
             sx={{
               display: 'flex',
               flexDirection: 'row',
-              gap: 2,
+              gap: { xs: 1, sm: 2 },
               overflowX: 'auto',
               overflowY: 'hidden',
               height: { xs: 'calc(100vh - 112px)', sm: 'calc(100vh - 128px)' },
-              px: 2,
-              py: 2,
+              px: { xs: 1, sm: 2 },
+              py: { xs: 1, sm: 2 },
               alignItems: 'flex-start',
+              // On a phone, where a list is nearly as wide as the screen, a
+              // swipe settles on a list, 8 px from the edge, not halfway. Not
+              // while dragging: dnd-kit scrolls the board in small steps when
+              // something is held at its edge, which snapping would undo.
+              scrollSnapType: { xs: activeCard || activeList ? 'none' : 'x mandatory', sm: 'none' },
+              scrollPaddingInline: (theme) => theme.spacing(1),
+              '& > *': { scrollSnapAlign: 'start' },
               // Opaque so lists sitting on top of it (each with their own
               // opaque tint) never blend with the page's own color — see
               // utils/colorTint.

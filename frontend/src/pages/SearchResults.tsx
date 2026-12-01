@@ -14,7 +14,9 @@ import {
   TextField,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import MainAppBar from '../components/MainAppBar'
 import LoadFailure from '../components/LoadFailure'
 import CardListColumn from '../components/CardListColumn'
@@ -37,6 +39,8 @@ const SEARCH_DEBOUNCE_MS = 300
 // every keystroke.
 export default function SearchResults() {
   const { t } = useTranslation()
+  const theme = useTheme()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
   const [searchParams, setSearchParams] = useSearchParams()
   const q = (searchParams.get('q') ?? '').trim()
   const { boardId, archived } = scopeFromParams(searchParams)
@@ -174,8 +178,11 @@ export default function SearchResults() {
       />
 
       <Toolbar />{/* spacer for the fixed AppBar */}
-      <Box sx={{ mt: 4, px: { xs: 2, sm: 3 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: 2 }}>
+      {/* On a phone, as on the boards page: half the space above and below
+          the title and the search box, and the boards' sections 8 px from the
+          screen's edges, with their names and lists 8 px inside. */}
+      <Box sx={{ mt: { xs: 2, sm: 4 }, px: { xs: 1, sm: 3 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: { xs: 1, sm: 2 } }}>
           <Button size="small" startIcon={<ArrowBack />} component={RouterLink} to={backTo}>
             {backLabel}
           </Button>
@@ -204,7 +211,7 @@ export default function SearchResults() {
             },
             htmlInput: { 'aria-label': t(searchPlaceholderKey(scope)), enterKeyHint: 'search' },
           }}
-          sx={{ maxWidth: 520, mb: 3 }}
+          sx={{ maxWidth: 520, mb: { xs: 1.5, sm: 3 } }}
         />
 
         {q.length < MIN_SEARCH_LENGTH ? (
@@ -266,8 +273,9 @@ export default function SearchResults() {
                 onChange={(_, isExpanded) =>
                   setCollapsed((prev) => ({ ...prev, [board.board_id]: !isExpanded }))
                 }
+                disableGutters={isPhone}
               >
-                <AccordionSummary expandIcon={<ExpandMore />}>
+                <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: { xs: 1, sm: 2 } }}>
                   <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                     {board.board_name} ({board.match_count})
                   </Typography>
@@ -280,8 +288,13 @@ export default function SearchResults() {
                     display: 'flex',
                     flexDirection: 'row',
                     alignItems: 'flex-start',
-                    gap: 2,
+                    gap: { xs: 1, sm: 2 },
                     overflowX: 'auto',
+                    px: { xs: 1, sm: 2 },
+                    pb: { xs: 1, sm: 2 },
+                    scrollSnapType: { xs: 'x mandatory', sm: 'none' },
+                    scrollPaddingInline: (theme) => theme.spacing(1),
+                    '& > *': { scrollSnapAlign: 'start' },
                   }}
                 >
                   {board.lists.map((list) => (

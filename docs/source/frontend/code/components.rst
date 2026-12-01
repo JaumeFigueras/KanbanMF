@@ -36,9 +36,11 @@ The board
    with labels, dates, people and checklists), ``CardDateField``,
    ``ChangeCardColorDialog``, ``CopyCardDialog`` (also used to extract a
    checklist item into a card), ``ArchivedListsView`` (the archive, which can
-   outline one card: where a search of the archive leads), and
+   outline one card: where a search of the archive leads; on a phone its
+   lists are one under another, as wide as the screen), and
    ``CardListColumn``, the read-only column of the overdue and search pages,
-   where each card is a link to wherever the page's ``cardLink`` says.
+   where each card is a link to wherever the page's ``cardLink`` says (on a
+   phone, as wide as ``BoardListColumn``).
 
 Labels, checklists and people
    ``ManageLabelsDialog``, ``EditLabelDialog`` and ``DeleteLabelDialog``

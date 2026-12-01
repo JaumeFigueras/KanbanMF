@@ -26,11 +26,15 @@ in ``src/App.tsx`` (see :doc:`../stack`). All API paths below are under
    archive view, and ``&highlight=<id>`` outlines a card in it: where a
    search of the archive leads back to. On a phone the board's bar holds
    only its name and a ⋮, the board menu, which takes the bar's buttons as
-   its first entries (its Sort cards opens the sort menu in its place).
+   its first entries (its Sort cards opens the sort menu in its place), and
+   a swipe settles on a list (see :doc:`../stack`, "Drag and drop").
 
 ``OverdueTasks`` — ``/overdue``
    Every overdue card the user can see, from ``/boards/overdue``, grouped by
-   board and list; each card is a link to it on its board.
+   board and list; each card is a link to it on its board. On a phone its
+   sections are laid out as the boards page's (8 px from the screen's edges,
+   no gutters), and a board's lists as on the board: nearly the screen's
+   width, and a swipe settles on one.
 
 ``SearchResults`` — ``/search``
    The results of a search, laid out like the overdue page, from ``/search``.
