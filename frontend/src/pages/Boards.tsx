@@ -22,7 +22,7 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material'
-import { Add, ExpandMore, Search } from '@mui/icons-material'
+import { Add, EventBusy, ExpandMore, Search } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, loadJson } from '../api/client'
 import { isOwnNotification, subscribeToNotifications, subscribeToReconnects } from '../api/ws'
@@ -612,9 +612,28 @@ export default function Boards() {
 
       <Toolbar />{/* spacer for the fixed AppBar */}
       <Box sx={{ mt: 4, px: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
-          <Button variant="contained" size="large" startIcon={<Add />} onClick={() => setCreateBoardOpen(true)}>
-            {t('boards.createNewBoard')}
+        {/* The page's two actions, side by side on any screen: New, the main
+            one, and Overdue, a link to its own page. Their words are short to
+            fit a phone; their names, for screen readers, say more. The phone's
+            narrower gap keeps them on one line at 320 px in Catalan too. */}
+        <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: { xs: 1, sm: 2 }, mb: 4 }}>
+          <Button
+            variant="contained"
+            startIcon={<Add />}
+            onClick={() => setCreateBoardOpen(true)}
+            aria-label={t('boards.createNewBoard')}
+          >
+            {t('boards.new')}
+          </Button>
+          <Button
+            variant="outlined"
+            color="warning"
+            startIcon={<EventBusy />}
+            component={RouterLink}
+            to="/overdue"
+            aria-label={t('boards.showOverdueTasks')}
+          >
+            {t('boards.overdue')}
           </Button>
         </Box>
 
@@ -822,84 +841,70 @@ export default function Boards() {
           </>
         )}
 
-        {/* Archived Boards — shown when showArchived; collapsing the chevron hides it and restores the button */}
-        {showArchived && (
-          <Accordion
-            expanded={showArchived}
-            onChange={(_, expanded) => { if (!expanded) setShowArchived(false) }}
-          >
-            <AccordionSummary
-              expandIcon={<ExpandMore sx={{ color: 'white' }} />}
-              sx={{ bgcolor: 'error.main', color: 'white', borderRadius: 0 }}
+        {/* Archived Boards: a section like the others, but folded unless
+            ?archived=1 (not remembered), and its boards load only when it's
+            unfolded. Its count shows only while unfolded: folded, nothing
+            keeps it up to date. */}
+        <Accordion
+          expanded={showArchived}
+          onChange={(_, expanded) => { if (expanded) handleToggleArchived(); else setShowArchived(false) }}
+          slotProps={{ transition: { unmountOnExit: true } }}
+        >
+          <AccordionSummary expandIcon={<ExpandMore />}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              {t('boards.archivedBoards')}{showArchived && archivedLoad === 'loaded' && ` (${archivedBoards.length})`}
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Box
+              component="form"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const q = archivedSearch.trim()
+                if (q.length >= MIN_SEARCH_LENGTH) navigate(searchUrl(q, { archived: true }))
+              }}
+              sx={{ mb: 2 }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                {t('boards.archivedBoards')}{archivedLoad === 'loaded' && ` (${archivedBoards.length})`}
-              </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Box
-                component="form"
-                role="search"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const q = archivedSearch.trim()
-                  if (q.length >= MIN_SEARCH_LENGTH) navigate(searchUrl(q, { archived: true }))
+              <TextField
+                value={archivedSearch}
+                onChange={(e) => setArchivedSearch(e.target.value)}
+                placeholder={t(searchPlaceholderKey({ archived: true }))}
+                size="small"
+                fullWidth
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Search />
+                      </InputAdornment>
+                    ),
+                  },
+                  htmlInput: { 'aria-label': t(searchPlaceholderKey({ archived: true })), enterKeyHint: 'search' },
                 }}
-                sx={{ mb: 2 }}
-              >
-                <TextField
-                  value={archivedSearch}
-                  onChange={(e) => setArchivedSearch(e.target.value)}
-                  placeholder={t(searchPlaceholderKey({ archived: true }))}
-                  size="small"
-                  fullWidth
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <Search />
-                        </InputAdornment>
-                      ),
-                    },
-                    htmlInput: { 'aria-label': t(searchPlaceholderKey({ archived: true })), enterKeyHint: 'search' },
-                  }}
-                  sx={{ maxWidth: 400 }}
-                />
-              </Box>
-              {archivedLoad === 'failed' && (
-                <LoadFailure message={t('boards.archivedLoadFailed')} onRetry={retryArchivedBoards} />
-              )}
-              {archivedLoad === 'loaded' && (archivedBoards.length === 0
-                ? <Typography variant="body2" color="text.secondary">{t('boards.noBoardsYet')}</Typography>
-                : <Box sx={BOARD_GRID_SX}>
-                    {archivedBoards.map(board => (
-                      <ArchivedBoardCard
-                        key={board.id}
-                        board={board}
-                        numberLocale={numberLocale}
-                        dateFormat={dateFormat}
-                        onRestore={handleRestoreBoard}
-                        onDelete={handleDeleteBoard}
-                      />
-                    ))}
-                  </Box>
-              )}
-            </AccordionDetails>
-          </Accordion>
-        )}
-
-        {/* The archived button shows only while its accordion is hidden; the
-            overdue one leads to its own page, so it's always available. */}
-        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 3 }}>
-          {!showArchived && (
-            <Button variant="outlined" color="error" size="small" onClick={handleToggleArchived}>
-              {t('boards.showArchivedBoards')}
-            </Button>
-          )}
-          <Button variant="outlined" color="warning" size="small" component={RouterLink} to="/overdue">
-            {t('boards.showOverdueTasks')}
-          </Button>
-        </Box>
+                sx={{ maxWidth: 400 }}
+              />
+            </Box>
+            {archivedLoad === 'failed' && (
+              <LoadFailure message={t('boards.archivedLoadFailed')} onRetry={retryArchivedBoards} />
+            )}
+            {archivedLoad === 'loaded' && (archivedBoards.length === 0
+              ? <Typography variant="body2" color="text.secondary">{t('boards.noBoardsYet')}</Typography>
+              : <Box sx={BOARD_GRID_SX}>
+                  {archivedBoards.map(board => (
+                    <ArchivedBoardCard
+                      key={board.id}
+                      board={board}
+                      numberLocale={numberLocale}
+                      dateFormat={dateFormat}
+                      onRestore={handleRestoreBoard}
+                      onDelete={handleDeleteBoard}
+                    />
+                  ))}
+                </Box>
+            )}
+          </AccordionDetails>
+        </Accordion>
       </Box>
 
       <FailureMessage message={failure} onClose={() => setFailure(null)} />

@@ -6,9 +6,10 @@ in ``src/App.tsx`` (see :doc:`../stack`). All API paths below are under
 ``/api/v1``.
 
 ``Boards`` — ``/boards``
-   The boards overview: the Starred, My Boards, Shared with me and Templates
-   sections (folding state kept in ``localStorage``), the archived boards,
-   and the dialogs to create, rename, recolour, share, duplicate, archive and
+   The boards overview: :guilabel:`New` and :guilabel:`Overdue` at the
+   top, the Starred, My Boards, Shared with me and Templates sections
+   (folding state kept in ``localStorage``), the Archived Boards section
+   (always folded at first, loaded when unfolded), and the dialogs to create, rename, recolour, share, duplicate, archive and
    delete. Fetches ``/boards``, ``/boards/order``, ``/boards/archived``,
    each board's colour, and ``/users/me``, which tells which templates are
    the user's own; saves order, stars and colours as the user changes them.

@@ -253,10 +253,14 @@ def create_board(s: Shooter) -> None:
 @shot
 def archived_boards(s: Shooter) -> None:
     s.goto("/boards")
-    s.button("boards.showArchivedBoards").click()
+    # Its section's header, folded until clicked.
+    s.button("boards.archivedBoards").click()
     s.settle()
     heading = s.page.get_by_text(s.t("boards.archivedBoards"), exact=False).first
-    heading.scroll_into_view_if_needed()
+    # The section is the page's last: bringing its tile into view brings the
+    # heading above it too, where scrolling to the heading would leave the
+    # tile below the window, out of the shot.
+    s.board_tile(s.text["archived_board"]).scroll_into_view_if_needed()
     s.settle(300)
     s.save("archived-boards", heading, s.board_tile(s.text["archived_board"]), pad=24)
 

@@ -112,7 +112,7 @@ used to be. The profile is now a ``ButtonBase`` that says it opens a menu
 ``Link`` to ``/boards``, and each card a ``CardActionArea`` rendered as a
 router link, so both also open in a new tab. So were the buttons that led
 to another page by calling ``navigate()``: the board tiles,
-:guilabel:`Show Overdue Tasks`, the time tracker's button, the back buttons
+the boards page's :guilabel:`Overdue`, the time tracker's button, the back buttons
 and the search page's matching boards. Each is now the same MUI component
 rendered as a router link (``component={RouterLink}``), so it looks as it
 did. A tile is dragged by its handle only, so its body can be a link. The

@@ -3,8 +3,7 @@ Overdue tasks
 
 The overdue tasks page gathers, in one place, every card that is past its due
 date on every board you can see — the boards you own and the ones shared with
-you. Open it with :guilabel:`Show Overdue Tasks` at the bottom of the boards
-overview.
+you. Open it with :guilabel:`Overdue` at the top of the boards overview.
 
 .. figure:: img/overdue.png
    :alt: The Overdue Tasks page with three boards.

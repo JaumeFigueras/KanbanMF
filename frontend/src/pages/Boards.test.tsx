@@ -437,14 +437,34 @@ describe('Boards', () => {
       expect(deleted.requests).toEqual([])
     })
 
-    it('hides the section with its chevron, bringing back its button', async () => {
-      boardsServer()
+    it('starts folded, at the bottom, and loads its boards only when unfolded', async () => {
+      const server = boardsServer()
+      const { user } = await renderBoards()
+      const header = screen.getByRole('button', { name: 'Archived Boards' })
+      expect(header).toHaveAttribute('aria-expanded', 'false')
+      expect(header.compareDocumentPosition(sectionHeader('Templates'))).toBe(Node.DOCUMENT_POSITION_PRECEDING)
+      expect(server.archivedLoads()).toBe(0)
+
+      await user.click(header)
+
+      expect(await screen.findByText('Old site')).toBeInTheDocument()
+      expect(header).toHaveAttribute('aria-expanded', 'true')
+      expect(sectionTitle('Archived Boards')).toBe('Archived Boards (1)')
+      expect(server.archivedLoads()).toBe(1)
+    })
+
+    it('folds with its chevron, without its count, and loads the boards again when unfolded', async () => {
+      const server = boardsServer()
       const { user } = await renderBoards({ archived: true })
 
       await user.click(screen.getByRole('button', { name: /^Archived Boards/ }))
 
       await waitFor(() => expect(screen.queryByText('Old site')).not.toBeInTheDocument())
-      expect(screen.getByRole('button', { name: 'Show Archived Boards' })).toBeInTheDocument()
+      const header = screen.getByRole('button', { name: 'Archived Boards' })
+      expect(header).toHaveAttribute('aria-expanded', 'false')
+      await user.click(header)
+      expect(await screen.findByText('Old site')).toBeInTheDocument()
+      expect(server.archivedLoads()).toBe(2)
     })
 
     it('searches them with Enter, from two letters, without the spaces around', async () => {
@@ -482,6 +502,18 @@ describe('Boards', () => {
       await user.click(screen.getByText('Website redesign'))
 
       expect(address()).toBe('/boards/board-1')
+    })
+
+    it('shows New and Overdue at the top, short, with fuller names for screen readers', async () => {
+      boardsServer()
+      await renderBoards()
+
+      const create = screen.getByRole('button', { name: 'Create a new Board' })
+      const overdue = screen.getByRole('link', { name: 'Show Overdue Tasks' })
+      expect(create).toHaveTextContent(/^New$/)
+      expect(overdue).toHaveTextContent(/^Overdue$/)
+      expect(create.compareDocumentPosition(sectionHeader('Starred'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(overdue.compareDocumentPosition(sectionHeader('Starred'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     })
 
     it('opens the overdue tasks', async () => {
@@ -818,12 +850,12 @@ describe('Boards', () => {
       expect(server.archivedLoads()).toBe(2)
     })
 
-    it('says so too when the archived boards are opened from the button', async () => {
+    it('says so too when the archived boards are unfolded', async () => {
       const server = boardsServer()
       server.fail('archived', DROPPED)
       const { user } = await renderBoards()
 
-      await user.click(screen.getByRole('button', { name: 'Show Archived Boards' }))
+      await user.click(screen.getByRole('button', { name: 'Archived Boards' }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent("The archived boards couldn't be loaded.")
       const section = screen.getByText('Archived Boards').closest<HTMLElement>('.MuiAccordion-root')!

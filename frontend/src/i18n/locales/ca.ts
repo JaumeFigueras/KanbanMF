@@ -44,6 +44,10 @@ const ca = {
   },
   boards: {
     createNewBoard: 'Crea un nou tauler',
+    // The boards page's buttons, short to fit a phone; their names for screen
+    // readers are createNewBoard and showOverdueTasks.
+    new: 'Nou',
+    overdue: 'Endarrerides',
     boardName: 'Nom del tauler',
     boardNameRequired: 'El nom del tauler és obligatori.',
     starred: 'Destacat',
@@ -142,7 +146,6 @@ const ca = {
     templateNoInvitations: 'Les plantilles només es poden compartir amb persones que ja tenen compte.',
     archiveBoardConfirmMessage: 'Segur que vols arxivar "{{name}}"? Quedarà ocult de la llista de taulers.',
     archive: 'Arxiva',
-    showArchivedBoards: 'Mostra els taulers arxivats',
     showOverdueTasks: 'Mostra les tasques endarrerides',
     archivedBoards: 'Taulers arxivats',
     restoreBoard: 'Restaura el tauler',

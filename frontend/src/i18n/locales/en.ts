@@ -44,6 +44,10 @@ const en = {
   },
   boards: {
     createNewBoard: 'Create a new Board',
+    // The boards page's buttons, short to fit a phone; their names for screen
+    // readers are createNewBoard and showOverdueTasks.
+    new: 'New',
+    overdue: 'Overdue',
     boardName: 'Board name',
     boardNameRequired: 'Board name is required.',
     starred: 'Starred',
@@ -143,7 +147,6 @@ const en = {
     templateNoInvitations: 'Templates can only be shared with people who already have an account.',
     archiveBoardConfirmMessage: 'Are you sure you want to archive "{{name}}"? It will be hidden from your boards list.',
     archive: 'Archive',
-    showArchivedBoards: 'Show Archived Boards',
     showOverdueTasks: 'Show Overdue Tasks',
     archivedBoards: 'Archived Boards',
     restoreBoard: 'Restore Board',

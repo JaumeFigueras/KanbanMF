@@ -28,11 +28,15 @@ Boards are grouped in sections:
 :guilabel:`Templates`
    Starting points for new boards — see :doc:`templates`.
 
+:guilabel:`Archived Boards`
+   The boards you archived — see below.
+
 Click a section's title to fold it away; KanbanMF remembers which sections
-you folded, in this browser. The box in the top bar searches every board
-(see :doc:`search`). At the bottom of the page,
-:guilabel:`Show Archived Boards` lists the boards you archived and
-:guilabel:`Show Overdue Tasks` opens the :doc:`overdue tasks <overdue>` page.
+you folded, in this browser — except :guilabel:`Archived Boards`, which is
+folded each time you open the overview. The box in the top bar searches
+every board (see :doc:`search`). Above the sections, :guilabel:`New` creates
+a board and :guilabel:`Overdue` opens the :doc:`overdue tasks <overdue>`
+page.
 
 The order, the stars and the colours are **yours alone**: someone you share a
 board with can star it, colour it and place it differently on their own
@@ -41,7 +45,7 @@ overview without affecting yours.
 Creating a board
 ~~~~~~~~~~~~~~~~
 
-Click :guilabel:`Create a new Board`, type its name and click **Save**. Tick
+Click :guilabel:`New`, type its name and click **Save**. Tick
 :guilabel:`Starred` to star it straight away.
 
 .. figure:: img/create-board.png
@@ -128,8 +132,8 @@ Archiving and deleting a board
 ------------------------------
 
 Archiving hides a board from the overview — for you and for everyone it is
-shared with — without losing anything. To see your archived boards, click
-:guilabel:`Show Archived Boards` at the bottom of the overview.
+shared with — without losing anything. To see your archived boards, unfold
+:guilabel:`Archived Boards`, the last section of the overview.
 
 While a board is archived, only you can open it: the people it is shared with
 can't see or change it until you restore it. Anyone who has it open when you

@@ -90,8 +90,8 @@ A board's archive
       Searching a board's archive.
 
 Your archived boards
-   Click :guilabel:`Show Archived Boards` at the bottom of the overview. The
-   section that opens has its own box, :guilabel:`Search archived boards`,
+   Unfold :guilabel:`Archived Boards`, the last section of the overview. It
+   has its own box, :guilabel:`Search archived boards`,
    which finds every card on your archived boards — archived or not, since
    on an archived board everything counts as archived — and the archived
    boards whose name matches. An archived board can't be opened, so
