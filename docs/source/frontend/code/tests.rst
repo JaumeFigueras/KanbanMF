@@ -86,6 +86,12 @@ in each text, so a text added to only one of them fails that test.
    ``window.sessionStorage`` throws. ``setup.ts`` gives it back after each
    test (``restoreSiteData()``).
 
+``phone.ts``
+   ``onPhone()`` makes MUI's ``useMediaQuery`` see a phone 375 px wide until
+   the test ends: jsdom has no ``matchMedia``, which MUI takes for a
+   computer. For the tests of what a phone shows differently, such as the
+   top bar's and the board bar's menus.
+
 ``cardChoices.ts``
    What the time tracker's card picker chooses from — boards and lists,
    most used first, and each list's cards — and ``fakeCardChoices()``, which

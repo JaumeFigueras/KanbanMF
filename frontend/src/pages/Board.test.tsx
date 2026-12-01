@@ -10,6 +10,7 @@ import { DROPPED, SERVER_ERROR, fakeEndpoint, heldAnswer } from '../test/endpoin
 import type { Answer } from '../test/endpoints'
 import { FakeWebSocket } from '../test/fakeWebSocket'
 import { makeBoard, makeCard, makeLabel, makeList, makeUser } from '../test/fixtures'
+import { onPhone } from '../test/phone'
 import { renderWithProviders } from '../test/render'
 import { heard, pickUp } from '../test/drag'
 import { dropAndReconnect } from '../test/reconnect'
@@ -1660,6 +1661,86 @@ describe('Board', () => {
   })
 
   describe('the board menu', () => {
+    // The bar's buttons, in the order the bar shows them on a computer.
+    const BAR_BUTTONS = ['Add List', 'Labels', 'Sort cards', 'Archive']
+
+    async function openBoardMenu(user: UserEvent) {
+      await user.click(screen.getByRole('button', { name: 'Board menu' }))
+      return screen.findByRole('menu')
+    }
+
+    const entries = (menu: HTMLElement) => within(menu).getAllByRole('menuitem').map((item) => item.textContent)
+
+    // The bar under the top bar, with the board's name.
+    const boardBar = () => screen.getAllByRole('banner').find((bar) => within(bar).queryByText('Website redesign'))!
+
+    it('holds only your e-mail notifications on a computer, the buttons being in the bar', async () => {
+      boardServer()
+      const { user } = await renderBoard()
+
+      for (const name of BAR_BUTTONS) expect(within(boardBar()).getByRole('button', { name })).toBeInTheDocument()
+      expect(within(boardBar()).getByTestId('MenuIcon')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Board menu' })).not.toHaveClass('MuiIconButton-edgeEnd')
+      expect(entries(await openBoardMenu(user))).toEqual(['E-Mail notification'])
+    })
+
+    describe('on a phone', () => {
+      it("holds the bar's buttons, the bar keeping only the board's name and the ⋮", async () => {
+        onPhone()
+        boardServer()
+        const { user } = await renderBoard()
+
+        expect(within(boardBar()).getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'Board menu' })])
+        expect(within(boardBar()).getByTestId('MoreVertIcon')).toBeInTheDocument()
+        // At the bar's edge, leaving the name more room.
+        expect(screen.getByRole('button', { name: 'Board menu' })).toHaveClass('MuiIconButton-edgeEnd')
+        expect(entries(await openBoardMenu(user))).toEqual([...BAR_BUTTONS, 'E-Mail notification'])
+      })
+
+      it.each([
+        ['Add List', async () => { await screen.findByRole('dialog', { name: 'Create a new List' }) }],
+        ['Labels', async () => { await within(await screen.findByRole('dialog', { name: 'Labels' })).findByText('Urgent') }],
+        ['Archive', async () => { await screen.findByText('Old hero') }],
+      ])('opens from %s what the button opens on a computer', async (entry, opened) => {
+        onPhone()
+        boardServer()
+        fakeEndpoint('get', '/api/v1/boards/:boardId/labels', () => HttpResponse.json([URGENT]))
+        archiveHolds([makeCard({ id: 'card-old', list_id: 'list-1', name: 'Old hero', is_archived: true })])
+        const { user } = await renderBoard()
+
+        await user.click(within(await openBoardMenu(user)).getByRole('menuitem', { name: entry }))
+
+        await opened()
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+      })
+
+      it('sorts from it, the choices opening in its place, and gives the focus back to the ⋮', async () => {
+        onPhone()
+        boardServer()
+        const { user } = await renderBoard()
+
+        await user.click(within(await openBoardMenu(user)).getByRole('menuitem', { name: 'Sort cards' }))
+        const choice = await screen.findByRole('menuitem', { name: 'Alphabetically (Z-A)' })
+        await waitFor(() => expect(screen.getAllByRole('menu')).toHaveLength(1))
+        await user.click(choice)
+
+        expect(localStorage.getItem('kanbanmf:sort:board-1')).toBe('alpha_desc')
+        await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+        expect(screen.getByRole('button', { name: 'Board menu' })).toHaveFocus()
+      })
+
+      it('holds only Add List and Archive on a template', async () => {
+        onPhone()
+        boardServer()
+        fakeEndpoint('get', '/api/v1/boards/:boardId', () => HttpResponse.json({ ...BOARD, is_template: true }))
+        fakeEndpoint('get', CARDS_URL, () => HttpResponse.json([]))
+        const { user } = renderBoardAt('/boards/board-1')
+        await waitFor(() => expect(listOrder()).toEqual(['To do', 'Doing']))
+
+        expect(entries(await openBoardMenu(user))).toEqual(['Add List', 'Archive'])
+      })
+    })
+
     it("opens your e-mail notifications for the board, and closes them", async () => {
       boardServer()
       const settings = fakeEndpoint('get', '/api/v1/boards/:boardId/notifications', () => HttpResponse.json({

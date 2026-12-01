@@ -197,16 +197,18 @@ html_show_sourcelink = True
 # Read the Docs builds a PDF of each language (.readthedocs.yaml, formats) with
 # pdflatex, Sphinx's default engine for English and Catalan. Its utf8 input
 # handles accents, curly quotes, dashes and guillemets, but not U+2630 (☰),
-# which the manual uses for the menu buttons, or U+2715 (✕), the search box's
-# close button: map them to a three-bar ≡ and a ×, rather than let the PDF
-# build stop on them. The \ifdefined guard keeps a xelatex or lualatex build,
-# which has no \DeclareUnicodeCharacter, working.
+# which the manual uses for the menu buttons, U+22EE (⋮), the board's menu on
+# a phone, or U+2715 (✕), the search box's close button: map them to a
+# three-bar ≡, a \vdots and a ×, rather than let the PDF build stop on them.
+# The \ifdefined guard keeps a xelatex or lualatex build, which has no
+# \DeclareUnicodeCharacter, working.
 
 latex_elements = {
     "papersize": "a4paper",
     "preamble": r"""
 \ifdefined\DeclareUnicodeCharacter
   \DeclareUnicodeCharacter{2630}{\ensuremath{\equiv}}
+  \DeclareUnicodeCharacter{22EE}{\ensuremath{\vdots}}
   \DeclareUnicodeCharacter{2715}{\ensuremath{\times}}
 \fi
 """,

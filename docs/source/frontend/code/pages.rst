@@ -24,7 +24,9 @@ in ``src/App.tsx`` (see :doc:`../stack`). All API paths below are under
    reconnect. A ``?card=<id>`` query opens that card's dialog once loaded — the
    overdue and search pages link here that way. ``?archive=1`` opens the
    archive view, and ``&highlight=<id>`` outlines a card in it: where a
-   search of the archive leads back to.
+   search of the archive leads back to. On a phone the board's bar holds
+   only its name and a ⋮, the board menu, which takes the bar's buttons as
+   its first entries (its Sort cards opens the sort menu in its place).
 
 ``OverdueTasks`` — ``/overdue``
    Every overdue card the user can see, from ``/boards/overdue``, grouped by

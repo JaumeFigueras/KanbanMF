@@ -13,8 +13,10 @@ import {
   Toolbar,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
-import { Add, Archive, Block, Check, Email, Label, Menu as MenuIcon, Sort as SortIcon } from '@mui/icons-material'
+import { useTheme } from '@mui/material/styles'
+import { Add, Archive, Block, Check, Email, Label, Menu as MenuIcon, MoreVert, Sort as SortIcon } from '@mui/icons-material'
 import {
   DndContext,
   DragOverlay,
@@ -174,6 +176,8 @@ export default function Board() {
   const [dateFormat, setDateFormat] = useState<DateFormat>('numeric')
   const [sortMenuAnchor, setSortMenuAnchor] = useState<HTMLElement | null>(null)
   const [boardMenuAnchor, setBoardMenuAnchor] = useState<HTMLElement | null>(null)
+  const theme = useTheme()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
   const [emailNotificationOpen, setEmailNotificationOpen] = useState(false)
   const [sortMode, setSortMode] = useState<SortMode>(() => {
     const stored = readStored('local', `kanbanmf:sort:${boardId}`)
@@ -521,6 +525,12 @@ export default function Board() {
 
   function closeBoardMenu() {
     setBoardMenuAnchor(null)
+  }
+
+  // On a phone Sort cards is in the board menu: its choices open in its place.
+  function openSortFromBoardMenu() {
+    setSortMenuAnchor(boardMenuAnchor)
+    closeBoardMenu()
   }
 
   function handleListRenamed(listId: string, newName: string) {
@@ -1077,7 +1087,9 @@ export default function Board() {
         }}
       >
         <Toolbar>
-          <Typography variant="h6" sx={{ fontWeight: 700, mr: 2 }} noWrap>
+          {/* On a phone the name has more room: less space after it, and
+              the ⋮ at the edge (Material's place for a bar's last icon). */}
+          <Typography variant="h6" sx={{ fontWeight: 700, mr: { xs: 1, sm: 2 } }} noWrap>
             {board?.name ?? '…'}
           </Typography>
           {isTemplate && (
@@ -1085,16 +1097,20 @@ export default function Board() {
               <Chip label={t('board.templateChip')} size="small" color="primary" variant="outlined" sx={{ mr: 2 }} />
             </Tooltip>
           )}
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<Add />}
-            size="small"
-            onClick={() => setCreateListOpen(true)}
-          >
-            {t('board.addList')}
-          </Button>
-          {!isTemplate && (
+          {/* On a phone the buttons don't fit beside the name: they are
+              the board menu's first entries. */}
+          {!isPhone && (
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<Add />}
+              size="small"
+              onClick={() => setCreateListOpen(true)}
+            >
+              {t('board.addList')}
+            </Button>
+          )}
+          {!isPhone && !isTemplate && (
             <>
               <Button
                 variant="outlined"
@@ -1119,22 +1135,25 @@ export default function Board() {
               </Button>
             </>
           )}
-          <Button
-            variant="outlined"
-            color="error"
-            startIcon={<Archive />}
-            size="small"
-            sx={{ ml: 1 }}
-            onClick={() => setShowArchive(true)}
-          >
-            {t('board.archive')}
-          </Button>
+          {!isPhone && (
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<Archive />}
+              size="small"
+              sx={{ ml: 1 }}
+              onClick={() => setShowArchive(true)}
+            >
+              {t('board.archive')}
+            </Button>
+          )}
           <Box sx={{ flexGrow: 1 }} />
-          {/* The board menu only holds e-mail notifications, which a
-              template has nothing to send about. */}
-          {!isTemplate && (
-            <IconButton color="inherit" aria-label={t('board.boardMenu')} onClick={openBoardMenu}>
-              <MenuIcon />
+          {/* On a computer the board menu only holds e-mail notifications,
+              which a template has nothing to send about. On a phone it is a
+              ⋮, as the top bar's ☰ is already at the left. */}
+          {(isPhone || !isTemplate) && (
+            <IconButton color="inherit" edge={isPhone ? 'end' : false} aria-label={t('board.boardMenu')} onClick={openBoardMenu}>
+              {isPhone ? <MoreVert /> : <MenuIcon />}
             </IconButton>
           )}
         </Toolbar>
@@ -1156,10 +1175,36 @@ export default function Board() {
       </Menu>
 
       <Menu anchorEl={boardMenuAnchor} open={Boolean(boardMenuAnchor)} onClose={closeBoardMenu}>
-        <MenuItem onClick={() => { closeBoardMenu(); setEmailNotificationOpen(true) }}>
-          <ListItemIcon><Email fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('boards.emailNotification')}</ListItemText>
-        </MenuItem>
+        {isPhone && (
+          <MenuItem onClick={() => { closeBoardMenu(); setCreateListOpen(true) }}>
+            <ListItemIcon><Add fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('board.addList')}</ListItemText>
+          </MenuItem>
+        )}
+        {isPhone && !isTemplate && (
+          <MenuItem onClick={() => { closeBoardMenu(); setManageLabelsOpen(true) }}>
+            <ListItemIcon><Label fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('board.manageLabels')}</ListItemText>
+          </MenuItem>
+        )}
+        {isPhone && !isTemplate && (
+          <MenuItem onClick={openSortFromBoardMenu}>
+            <ListItemIcon><SortIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('board.sortCards')}</ListItemText>
+          </MenuItem>
+        )}
+        {isPhone && (
+          <MenuItem onClick={() => { closeBoardMenu(); setShowArchive(true) }}>
+            <ListItemIcon><Archive fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('board.archive')}</ListItemText>
+          </MenuItem>
+        )}
+        {!isTemplate && (
+          <MenuItem onClick={() => { closeBoardMenu(); setEmailNotificationOpen(true) }}>
+            <ListItemIcon><Email fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('boards.emailNotification')}</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
 
       <EmailNotificationDialog

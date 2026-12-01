@@ -180,6 +180,11 @@ The menu (☰) at the right of the bar has your :guilabel:`E-Mail notification`
 settings for the board, and the box in the top bar searches the board (see
 :doc:`search`).
 
+On a phone the bar keeps only the board's name and its menu, a ⋮ there (the
+☰ is the top bar's). The four buttons are the menu's first entries, before
+:guilabel:`E-Mail notification`; :guilabel:`Sort cards` opens the sort options
+in the menu's place.
+
 What you do on the board itself — dragging a list or a card, archiving one
 from its menu, restoring one from the archive — is saved straight away. If it
 can't be saved, for instance because the connection dropped, a message at the
@@ -249,8 +254,8 @@ in this browser.
 Archived lists and cards
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-:guilabel:`Archive` in the board's bar shows what has been archived on the
-board: archived lists, with their cards, and archived cards from lists that
+:guilabel:`Archive` in the board's bar (on a phone, in its ⋮ menu) shows what
+has been archived on the board: archived lists, with their cards, and archived cards from lists that
 are still on the board.
 
 .. figure:: img/archive-view.png

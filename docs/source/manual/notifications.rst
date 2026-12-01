@@ -9,7 +9,8 @@ Setting up your reminders for a board
 -------------------------------------
 
 Open the board's menu — on its tile in the boards overview, or the ☰ at the
-right of the board's bar — and choose :guilabel:`E-Mail notification`.
+right of the board's bar (⋮ on a phone) — and choose
+:guilabel:`E-Mail notification`.
 
 .. figure:: img/notifications.png
    :alt: The My e-mail notifications dialog with reminders turned on.

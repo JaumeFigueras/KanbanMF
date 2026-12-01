@@ -175,7 +175,8 @@ Labels
 ------
 
 Labels belong to a board: every board has its own set. Click
-:guilabel:`Labels` in the board's bar to see them.
+:guilabel:`Labels` in the board's bar (on a phone, in its ⋮ menu) to see
+them.
 
 .. figure:: img/labels.png
    :alt: The Labels dialog with five labels.
