@@ -17,7 +17,8 @@ Starting a search
 On the boards overview and on a board, the search box is in the top bar: its
 placeholder says where it looks, :guilabel:`Search all boards` or
 :guilabel:`Search this board`. Type what you are looking for and press
-:kbd:`Enter`. On a phone the box is a magnifier icon; tap it to open the box.
+:kbd:`Enter`. On a phone the box is a magnifier icon; tap it to open the box,
+and tap the ✕ in the box to empty it and close it again.
 
 .. figure:: img/search.png
    :alt: The search results for one word, with matching cards from two

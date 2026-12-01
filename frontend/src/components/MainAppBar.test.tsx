@@ -533,6 +533,9 @@ describe('MainAppBar', () => {
         const { user } = renderBar({ search: {} })
         await user.click(screen.getByRole('button', { name: 'Search all boards' }))
 
+        // Through the ✕, which keeps it open, and out.
+        await user.tab()
+        expect(screen.getByRole('button', { name: 'Close search' })).toHaveFocus()
         await user.tab()
 
         expect(screen.queryByRole('search')).not.toBeInTheDocument()
@@ -540,8 +543,50 @@ describe('MainAppBar', () => {
         await user.click(screen.getByRole('button', { name: 'Search all boards' }))
         await user.type(screen.getByRole('textbox', { name: 'Search all boards' }), 'foo')
         await user.tab()
+        await user.tab()
         expect(screen.getByRole('textbox', { name: 'Search all boards' })).toHaveValue('foo')
       })
+
+      it.each([
+        ['with text', 'foo'],
+        ['empty', ''],
+      ])('closes with the ✕ %s, emptied, and gives the focus back to the magnifier', async (_case, text) => {
+        onPhone()
+        profileServer()
+        const { user } = renderBar({ search: {} })
+        await user.click(screen.getByRole('button', { name: 'Search all boards' }))
+        if (text) await user.type(screen.getByRole('textbox', { name: 'Search all boards' }), text)
+
+        await user.click(screen.getByRole('button', { name: 'Close search' }))
+
+        expect(screen.queryByRole('search')).not.toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'KanbanMF' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Search all boards' })).toHaveFocus()
+        expect(address()).toBe(PAGE)
+        await user.keyboard('{Enter}')
+        expect(screen.getByRole('textbox', { name: 'Search all boards' })).toHaveValue('')
+      })
+
+      it('closes with the ✕ from the keyboard', async () => {
+        onPhone()
+        profileServer()
+        const { user } = renderBar({ search: {} })
+        await user.click(screen.getByRole('button', { name: 'Search all boards' }))
+        await user.type(screen.getByRole('textbox', { name: 'Search all boards' }), 'foo')
+
+        await user.tab()
+        await user.keyboard('{Enter}')
+
+        expect(screen.queryByRole('search')).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Search all boards' })).toHaveFocus()
+      })
+    })
+
+    it('has no ✕ on a computer, where the box is always there', () => {
+      profileServer()
+      renderBar({ search: {} })
+
+      expect(within(screen.getByRole('search')).queryByRole('button')).not.toBeInTheDocument()
     })
   })
 

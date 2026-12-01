@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   AppBar,
@@ -24,6 +25,7 @@ import { alpha, useTheme } from '@mui/material/styles'
 import {
   AddPhotoAlternate,
   Cable,
+  Close,
   DarkMode,
   DriveFileRenameOutline,
   Language,
@@ -74,6 +76,7 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
   const [searchText, setSearchText] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchButtonRef = useRef<HTMLButtonElement>(null)
 
   const [displayName, setDisplayName] = useState<string | null>(null)
   const [initials, setInitials] = useState<string | null>(null)
@@ -205,6 +208,17 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
     </Avatar>
   )
 
+  // The ✕ in the phone's open box: empties it, folds it back to the
+  // magnifier, and gives the magnifier the focus, which would otherwise be
+  // lost with the ✕.
+  function closeSearch() {
+    flushSync(() => {
+      setSearchText('')
+      setSearchOpen(false)
+    })
+    searchButtonRef.current?.focus()
+  }
+
   const searchPlaceholder = search ? t(searchPlaceholderKey(search)) : ''
   const searchBox = search && (
     <Box
@@ -213,6 +227,11 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
       onSubmit={(e) => {
         e.preventDefault()
         submitSearch()
+      }}
+      // On a phone an empty box folds back once the focus leaves it, but
+      // not when it only moves from the text to the ✕.
+      onBlur={(e) => {
+        if (isPhone && !searchText && !e.currentTarget.contains(e.relatedTarget)) setSearchOpen(false)
       }}
       sx={{
         display: 'flex',
@@ -229,12 +248,16 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
       <InputBase
         value={searchText}
         onChange={(e) => setSearchText(e.target.value)}
-        onBlur={() => { if (isPhone && !searchText) setSearchOpen(false) }}
         autoFocus={isPhone}
         placeholder={searchPlaceholder}
         inputProps={{ 'aria-label': searchPlaceholder, enterKeyHint: 'search' }}
-        sx={{ color: 'inherit', flex: 1, py: 0.5, pr: 1 }}
+        sx={{ color: 'inherit', flex: 1, py: 0.5, pr: isPhone ? 0 : 1 }}
       />
+      {isPhone && (
+        <IconButton size="small" color="inherit" onClick={closeSearch} aria-label={t('search.close')} sx={{ mr: 0.5 }}>
+          <Close fontSize="small" />
+        </IconButton>
+      )}
     </Box>
   )
 
@@ -270,7 +293,12 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
 
           {search && !isPhone && searchBox}
           {search && isPhone && !searchOpen && (
-            <IconButton color="inherit" onClick={() => setSearchOpen(true)} aria-label={searchPlaceholder}>
+            <IconButton
+              ref={searchButtonRef}
+              color="inherit"
+              onClick={() => setSearchOpen(true)}
+              aria-label={searchPlaceholder}
+            >
               <Search />
             </IconButton>
           )}

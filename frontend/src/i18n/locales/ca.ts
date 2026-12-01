@@ -335,6 +335,7 @@ const ca = {
     thisBoard: 'Cerca en aquest tauler',
     boardArchive: "Cerca a l'arxiu d'aquest tauler",
     archivedBoards: 'Cerca als taulers arxivats',
+    close: 'Tanca la cerca',
     scopeAll: 'a tots els vostres taulers',
     scopeBoard: 'a {{name}}',
     scopeBoardArchive: "a l'arxiu de {{name}}",

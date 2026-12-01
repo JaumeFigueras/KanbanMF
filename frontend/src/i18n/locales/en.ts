@@ -336,6 +336,7 @@ const en = {
     thisBoard: 'Search this board',
     boardArchive: "Search this board's archive",
     archivedBoards: 'Search archived boards',
+    close: 'Close search',
     scopeAll: 'in all your boards',
     scopeBoard: 'in {{name}}',
     scopeBoardArchive: 'in the archive of {{name}}',

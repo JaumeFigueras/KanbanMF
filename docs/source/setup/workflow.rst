@@ -295,8 +295,9 @@ The PDF
 ~~~~~~~
 
 Read the Docs builds each language's PDF with ``pdflatex``. ``conf.py`` sets
-A4 paper and maps the ☰ menu icon, which ``pdflatex`` can't typeset, to ≡. To
-build a PDF locally you need TeX, which isn't otherwise part of the setup:
+A4 paper and maps the ☰ menu icon and the ✕ close icon, which ``pdflatex``
+can't typeset, to ≡ and ×. To build a PDF locally you need TeX, which isn't
+otherwise part of the setup:
 
 .. code-block:: bash
 
