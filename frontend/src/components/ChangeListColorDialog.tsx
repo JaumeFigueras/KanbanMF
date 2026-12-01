@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import {
   Alert,
-  Box,
-  Button,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
 } from '@mui/material'
@@ -13,6 +10,7 @@ import type { BoardListRead } from '../types/board'
 import { apiFetch } from '../api/client'
 import { DEFAULT_COLOR } from './ChangeBoardColorDialog'
 import ColorPicker from './ColorPicker'
+import ColorDialogActions from './ColorDialogActions'
 
 interface Props {
   open: boolean
@@ -88,19 +86,7 @@ export default function ChangeListColorDialog({ open, onClose, list, currentColo
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <ColorPicker value={color} onChange={setColor} />
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'space-between' }}>
-        <Button onClick={handleReset} color="inherit" disabled={saving}>
-          {t('boards.resetColorToDefault')}
-        </Button>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button onClick={onClose} color="error" disabled={saving}>
-            {t('common.cancel')}
-          </Button>
-          <Button onClick={handleSave} color="success" variant="contained" disabled={saving}>
-            {t('common.save')}
-          </Button>
-        </Box>
-      </DialogActions>
+      <ColorDialogActions onReset={handleReset} onCancel={onClose} onSave={handleSave} saving={saving} />
     </Dialog>
   )
 }

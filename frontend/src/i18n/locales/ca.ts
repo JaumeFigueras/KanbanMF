@@ -94,7 +94,7 @@ const ca = {
     avatarPreview: 'Previsualització de l\'avatar',
     changeBoardName: 'Canvia el nom',
     changeBoardColor: 'Canvia el color',
-    resetColorToDefault: 'Restableix el predeterminat',
+    resetColorToDefault: 'Restableix',
     color: 'Color',
     defaultColor: 'Predeterminat',
     chooseColor: 'Tria el color',

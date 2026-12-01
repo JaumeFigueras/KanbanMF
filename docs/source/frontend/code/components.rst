@@ -69,7 +69,11 @@ Account
    it; also shows the ``/mcp`` address to give Claude).
 
 Shared pieces
-   ``ColorPicker`` (the fixed palette behind every colour dialog),
+   ``ColorPicker`` (the fixed palette behind every colour dialog; on a phone
+   its swatches shrink, from 36 px, so that all ten columns fit),
+   ``ColorDialogActions`` (the board, list and card colour dialogs' Reset to
+   default, Cancel and Save, on one line, each with a box; on a phone Reset
+   is an icon, as the three don't fit in words),
    ``LabelChips`` (a wrapping row of labels as small coloured chips, for the
    time tracker and its card picker; given a ``max``, sorted and cut short,
    with a *+N* chip for the rest),

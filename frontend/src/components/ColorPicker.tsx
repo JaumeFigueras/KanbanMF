@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PALETTE_COLUMNS } from '../utils/colorPalette'
 
 const SHADE_COUNT = PALETTE_COLUMNS[0].shades.length
+// At most; narrower where the dialog is (a phone), so that every column fits.
 const SWATCH_SIZE = 36
 
 // Row-major order (row 0 = lightest shade of every column, ...) so the flat
@@ -74,7 +75,9 @@ export default function ColorPicker({ value, onChange }: Props) {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${PALETTE_COLUMNS.length}, ${SWATCH_SIZE}px)`,
+          // Equal columns of up to SWATCH_SIZE, shrinking to share the
+          // width when it's less, the swatches staying square.
+          gridTemplateColumns: `repeat(${PALETTE_COLUMNS.length}, minmax(0, ${SWATCH_SIZE}px))`,
           gap: 0.5,
         }}
       >
@@ -90,8 +93,8 @@ export default function ColorPicker({ value, onChange }: Props) {
               aria-pressed={selected}
               title={`${name} ${hex}`}
               sx={{
-                width: SWATCH_SIZE,
-                height: SWATCH_SIZE,
+                width: '100%',
+                aspectRatio: '1',
                 borderRadius: 0.5,
                 bgcolor: hex,
                 cursor: 'pointer',

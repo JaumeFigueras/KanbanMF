@@ -87,7 +87,8 @@ template can also get its colour as you create it.
 Pick one of the colours in the grid — ten hues from light to dark — or type
 any colour code, such as ``#1976D2``, in the box at the top. Click **Save**
 to keep it. :guilabel:`Reset to default` removes your choice, and the board,
-list or card goes back to the default look.
+list or card goes back to the default look; on a phone it's the square
+button at the left, with a crossed-out drop.
 
 What each colour changes
 ~~~~~~~~~~~~~~~~~~~~~~~~

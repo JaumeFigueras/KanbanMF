@@ -201,11 +201,14 @@ The test files
    out as on the board, a swipe settling there too. The board's archive
    showing its lists one under another, as wide as the screen.
 
-``test_card_dialog_on_a_phone.py``
-   The card dialog on a phone. Its dates at 390 and 320 px: the three fields
-   lined up, nothing sticking out of the dialog sideways, and a whole date
-   shown in its field. Its people at 320 px: the creator, members and
-   assignees on one line, four members and their + on two.
+``test_dialogs_on_a_phone.py``
+   Dialogs on a phone. The card dialog's dates at 390 and 320 px: the three
+   fields lined up, nothing sticking out of the dialog sideways, and a whole
+   date shown in its field. Its people at 320 px: the creator, members and
+   assignees on one line, four members and their + on two. A colour dialog
+   at 390 and 320 px showing all ten columns of the palette, its swatches
+   shrunk to fit, and at a computer's width as before (36 px); and its three
+   buttons on one line at 320 px, in English and in Catalan.
 
 ``test_dragging_board_tiles.py``
    The boards page's tiles, in each of its four sections: each person's
