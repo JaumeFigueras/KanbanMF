@@ -611,12 +611,13 @@ export default function Boards() {
       {/* ── Main content ─────────────────────────────────────────────────── */}
 
       <Toolbar />{/* spacer for the fixed AppBar */}
-      <Box sx={{ mt: 4, px: 3 }}>
+      {/* Half the space above and below New and Overdue on a phone. */}
+      <Box sx={{ mt: { xs: 2, sm: 4 }, px: 3 }}>
         {/* The page's two actions, side by side on any screen: New, the main
             one, and Overdue, a link to its own page. Their words are short to
             fit a phone; their names, for screen readers, say more. The phone's
             narrower gap keeps them on one line at 320 px in Catalan too. */}
-        <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: { xs: 1, sm: 2 }, mb: 4 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: { xs: 1, sm: 2 }, mb: { xs: 2, sm: 4 } }}>
           <Button
             variant="contained"
             startIcon={<Add />}
