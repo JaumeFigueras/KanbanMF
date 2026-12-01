@@ -4,8 +4,8 @@ Personal preferences
 Language, dates and time zone
 -----------------------------
 
-Open the user menu (your name in the top bar) and choose
-:guilabel:`Language and Localization`.
+Open the user menu (your name in the top bar, or on a phone your picture or
+initials) and choose :guilabel:`Language and Localization`.
 
 .. figure:: img/preferences.png
    :alt: The Language and Localization dialog.
@@ -36,9 +36,9 @@ The box at the bottom shows today's date in the chosen format, so you can see
 the effect before you click **Save**. These preferences belong to your
 account, so they follow you to every device.
 
-If your profile couldn't be loaded, your name is missing from the top bar,
-and the user menu says so at the top: click that line to try again. Until
-your profile is in, :guilabel:`Language and Localization` and
+If your profile couldn't be loaded, your name or initials are missing from
+the top bar, and the user menu says so at the top: click that line to try
+again. Until your profile is in, :guilabel:`Language and Localization` and
 :guilabel:`Change display name and initials` can't be chosen, so that they
 never start from settings that aren't yours.
 

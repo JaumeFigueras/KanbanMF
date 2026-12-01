@@ -78,7 +78,9 @@ one after another. Wait a few minutes and try again.
 Your profile
 ------------
 
-Click your name in the top bar to open the user menu.
+Click your name in the top bar to open the user menu. On a phone the bar
+shows only your picture, or your initials if you have none: click it, and the
+menu starts with your name.
 
 .. figure:: img/user-menu.png
    :alt: The user menu.

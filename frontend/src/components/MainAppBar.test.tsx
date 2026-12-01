@@ -214,6 +214,54 @@ describe('MainAppBar', () => {
       expect(screen.queryByRole('menuitem', { name: 'Upload avatar' })).not.toBeInTheDocument()
     })
 
+    describe('on a phone, without the name', () => {
+      it('shows the initials', async () => {
+        onPhone()
+        profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
+        renderBar()
+
+        expect(await within(profileButton()).findByText('EW')).toBeInTheDocument()
+        expect(screen.queryByText('Emma Wilson')).not.toBeInTheDocument()
+      })
+
+      it('heads the menu with the name, which the keyboard passes by', async () => {
+        onPhone()
+        profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
+        const { user } = renderBar()
+        await within(profileButton()).findByText('EW')
+
+        const menu = await openProfileMenu(user)
+
+        expect(within(menu).getByText('Emma Wilson')).toBeInTheDocument()
+        expect(screen.queryByRole('menuitem', { name: 'Emma Wilson' })).not.toBeInTheDocument()
+        expect(entry('Change display name and initials')).toHaveFocus()
+        await user.keyboard('{ArrowUp}')
+        expect(entry('Sign out')).toHaveFocus()
+        await user.keyboard('{ArrowDown}')
+        expect(entry('Change display name and initials')).toHaveFocus()
+      })
+
+      it('leaves the name out of the menu on a computer, where the bar shows it', async () => {
+        profileServer()
+        const { user } = renderBar()
+        await screen.findByText('Emma Wilson')
+
+        const menu = await openProfileMenu(user)
+
+        expect(within(menu).queryByText('Emma Wilson')).not.toBeInTheDocument()
+      })
+
+      it('shows the avatar when there is one', async () => {
+        onPhone()
+        const server = profileServer()
+        avatarServer(true)
+        renderBar()
+
+        await waitFor(() => expect(profileButton().querySelector('img')).toHaveAttribute('src', 'blob:avatar-1'))
+        await waitFor(() => expect(server.loads()).toBe(1))
+      })
+    })
+
     it("shows the initials when the avatar can't be loaded", async () => {
       profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
       fakeEndpoint('get', '/api/v1/users/me/avatar', DROPPED)
@@ -387,9 +435,9 @@ describe('MainAppBar', () => {
 
     it('is the only way to sign out on a phone, which has no Sign out button', async () => {
       onPhone()
-      profileServer()
+      profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
       const { user } = renderBar()
-      await screen.findByText('Emma Wilson')
+      await within(profileButton()).findByText('EW')
 
       expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
       await openProfileMenu(user)

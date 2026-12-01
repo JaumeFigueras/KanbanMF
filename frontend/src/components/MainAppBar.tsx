@@ -11,6 +11,7 @@ import {
   Link,
   ListItemIcon,
   ListItemText,
+  ListSubheader,
   Menu,
   MenuItem,
   Toolbar,
@@ -173,6 +174,10 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
     if (search && q.length >= MIN_SEARCH_LENGTH) navigate(searchUrl(q, search))
   }
 
+  // On a phone the profile button is the avatar alone (picture or initials):
+  // the name wrapped onto two lines and crowded the bar.
+  const shownName = isPhone ? null : displayName
+
   const searchPlaceholder = search ? t(searchPlaceholderKey(search)) : ''
   const searchBox = search && (
     <Box
@@ -273,13 +278,13 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   bgcolor: 'primary.dark',
-                  mr: displayName ? 1 : 0,
+                  mr: shownName ? 1 : 0,
                 }}
               >
                 {initials}
               </Avatar>
-              {displayName && (
-                <Typography variant="body2" component="span">{displayName}</Typography>
+              {shownName && (
+                <Typography variant="body2" component="span">{shownName}</Typography>
               )}
             </ButtonBase>
           </Tooltip>
@@ -303,7 +308,15 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
             anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
             slotProps={{ list: { 'aria-labelledby': 'profile-button' } }}
           >
-            {/* An array, not a fragment: Menu doesn't take fragments. */}
+            {/* An array, not a fragment: Menu doesn't take fragments. On a
+                phone the bar leaves the name out, so it heads the menu
+                instead: not an entry, so the arrow keys pass it by. */}
+            {isPhone && displayName && [
+              <ListSubheader key="profile-name" color="inherit" sx={{ fontWeight: 700 }}>
+                {displayName}
+              </ListSubheader>,
+              <Divider key="profile-name-divider" />,
+            ]}
             {profileLoad === 'failed' && [
               <MenuItem key="profile-failed" onClick={retryProfile}>
                 <ListItemIcon><Refresh fontSize="small" /></ListItemIcon>
