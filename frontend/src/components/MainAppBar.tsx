@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import {
   AppBar,
@@ -29,6 +30,7 @@ import {
   LightMode,
   Lock,
   Logout,
+  Menu as MenuIcon,
   Refresh,
   Search,
   Timer,
@@ -174,9 +176,34 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
     if (search && q.length >= MIN_SEARCH_LENGTH) navigate(searchUrl(q, search))
   }
 
-  // On a phone the profile button is the avatar alone (picture or initials):
-  // the name wrapped onto two lines and crowded the bar.
-  const shownName = isPhone ? null : displayName
+  // The user menu's button, named "User profile" by its tooltip: the avatar
+  // and name on a computer, a ☰ at the left of the bar on a phone.
+  const menuButtonProps = {
+    id: 'profile-button',
+    onClick: (e: MouseEvent<HTMLElement>) => setMenuAnchor(e.currentTarget),
+    'aria-haspopup': 'menu',
+    'aria-expanded': Boolean(menuAnchor),
+    'aria-controls': menuAnchor ? 'profile-menu' : undefined,
+  } as const
+
+  // On a phone the avatar (picture or initials) stands alone at the right,
+  // just a picture: the name wrapped onto two lines and crowded the bar.
+  const avatar = (
+    <Avatar
+      src={avatarUrl ?? undefined}
+      alt={displayName ?? undefined}
+      sx={{
+        width: 32,
+        height: 32,
+        fontSize: '0.8rem',
+        fontWeight: 700,
+        bgcolor: 'primary.dark',
+        mr: displayName && !isPhone ? 1 : 0,
+      }}
+    >
+      {initials}
+    </Avatar>
+  )
 
   const searchPlaceholder = search ? t(searchPlaceholderKey(search)) : ''
   const searchBox = search && (
@@ -215,6 +242,14 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
     <>
       <AppBar position="fixed">
         <Toolbar>
+          {isPhone && (
+            <Tooltip title={t('boards.userProfile')}>
+              <IconButton color="inherit" edge="start" sx={{ mr: 1 }} {...menuButtonProps}>
+                <MenuIcon />
+              </IconButton>
+            </Tooltip>
+          )}
+
           {isPhone && searchOpen ? searchBox : (
             // A link, so the keyboard reaches it (it was a plain heading
             // with a click handler) and it can open the boards in a new tab.
@@ -253,41 +288,27 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
           </Tooltip>
 
           {/* A button, so the keyboard can open the menu (it was a plain box
-              with a click handler); named "User profile" by its tooltip. */}
-          <Tooltip title={t('boards.userProfile')}>
-            <ButtonBase
-              id="profile-button"
-              focusRipple
-              onClick={(e) => setMenuAnchor(e.currentTarget)}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(menuAnchor)}
-              aria-controls={menuAnchor ? 'profile-menu' : undefined}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                borderRadius: 1,
-                px: 0.5,
-                '&:hover, &.Mui-focusVisible': { bgcolor: 'rgba(255,255,255,0.1)' },
-              }}
-            >
-              <Avatar
-                src={avatarUrl ?? undefined}
+              with a click handler). */}
+          {isPhone ? avatar : (
+            <Tooltip title={t('boards.userProfile')}>
+              <ButtonBase
+                focusRipple
+                {...menuButtonProps}
                 sx={{
-                  width: 32,
-                  height: 32,
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  bgcolor: 'primary.dark',
-                  mr: shownName ? 1 : 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderRadius: 1,
+                  px: 0.5,
+                  '&:hover, &.Mui-focusVisible': { bgcolor: 'rgba(255,255,255,0.1)' },
                 }}
               >
-                {initials}
-              </Avatar>
-              {shownName && (
-                <Typography variant="body2" component="span">{shownName}</Typography>
-              )}
-            </ButtonBase>
-          </Tooltip>
+                {avatar}
+                {displayName && (
+                  <Typography variant="body2" component="span">{displayName}</Typography>
+                )}
+              </ButtonBase>
+            </Tooltip>
+          )}
 
           {/* Not on a phone, where the bar has no room for it: the menu's
               last entry signs out too. */}
@@ -304,8 +325,8 @@ export default function MainAppBar({ onLocaleChanged, onAvatarChanged, search }:
             anchorEl={menuAnchor}
             open={Boolean(menuAnchor)}
             onClose={() => setMenuAnchor(null)}
-            transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-            anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+            transformOrigin={{ horizontal: isPhone ? 'left' : 'right', vertical: 'top' }}
+            anchorOrigin={{ horizontal: isPhone ? 'left' : 'right', vertical: 'bottom' }}
             slotProps={{ list: { 'aria-labelledby': 'profile-button' } }}
           >
             {/* An array, not a fragment: Menu doesn't take fragments. On a

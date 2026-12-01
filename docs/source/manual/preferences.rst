@@ -4,8 +4,8 @@ Personal preferences
 Language, dates and time zone
 -----------------------------
 
-Open the user menu (your name in the top bar, or on a phone your picture or
-initials) and choose :guilabel:`Language and Localization`.
+Open the user menu (your name in the top bar, or on a phone the ☰ at its
+left) and choose :guilabel:`Language and Localization`.
 
 .. figure:: img/preferences.png
    :alt: The Language and Localization dialog.

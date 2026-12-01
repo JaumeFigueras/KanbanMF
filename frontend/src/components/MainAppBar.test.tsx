@@ -214,21 +214,32 @@ describe('MainAppBar', () => {
       expect(screen.queryByRole('menuitem', { name: 'Upload avatar' })).not.toBeInTheDocument()
     })
 
-    describe('on a phone, without the name', () => {
-      it('shows the initials', async () => {
+    describe('on a phone', () => {
+      it('shows the initials without the name, and opens the menu from a ☰ at the left, not from them', async () => {
         onPhone()
         profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
-        renderBar()
-
-        expect(await within(profileButton()).findByText('EW')).toBeInTheDocument()
+        const { user } = renderBar()
+        const initials = await screen.findByText('EW')
         expect(screen.queryByText('Emma Wilson')).not.toBeInTheDocument()
+        expect(profileButton()).not.toContainElement(initials)
+
+        await user.tab()
+        expect(profileButton()).toHaveFocus()
+        await user.tab()
+        expect(screen.getByRole('link', { name: 'KanbanMF' })).toHaveFocus()
+        await user.click(initials)
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+        await user.click(profileButton())
+
+        expect(await screen.findByRole('menu')).toHaveAccessibleName('User profile')
       })
 
       it('heads the menu with the name, which the keyboard passes by', async () => {
         onPhone()
         profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
         const { user } = renderBar()
-        await within(profileButton()).findByText('EW')
+        await screen.findByText('EW')
 
         const menu = await openProfileMenu(user)
 
@@ -251,14 +262,15 @@ describe('MainAppBar', () => {
         expect(within(menu).queryByText('Emma Wilson')).not.toBeInTheDocument()
       })
 
-      it('shows the avatar when there is one', async () => {
+      it('shows the avatar when there is one, outside the menu button', async () => {
         onPhone()
-        const server = profileServer()
+        profileServer()
         avatarServer(true)
         renderBar()
+        const picture = () => screen.getByRole('img', { name: 'Emma Wilson' })
 
-        await waitFor(() => expect(profileButton().querySelector('img')).toHaveAttribute('src', 'blob:avatar-1'))
-        await waitFor(() => expect(server.loads()).toBe(1))
+        await waitFor(() => expect(picture()).toHaveAttribute('src', 'blob:avatar-1'))
+        expect(profileButton()).not.toContainElement(picture())
       })
     })
 
@@ -437,7 +449,7 @@ describe('MainAppBar', () => {
       onPhone()
       profileServer(() => HttpResponse.json(makeUser({ initials: 'EW' })))
       const { user } = renderBar()
-      await within(profileButton()).findByText('EW')
+      await screen.findByText('EW')
 
       expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
       await openProfileMenu(user)

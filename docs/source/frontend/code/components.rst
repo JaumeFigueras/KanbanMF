@@ -7,7 +7,8 @@ appear:
 Application shell
    ``MainAppBar`` (the top bar on signed-in pages: the KanbanMF link home,
    the search box when the page passes a ``search`` scope, time tracker, the
-   profile button with the user menu and its dialogs, sign out; a profile that fails to load leaves the page where it
+   profile button with the user menu and its dialogs, sign out; on a phone, a ☰ at the left opens the menu, headed
+   by the user's name, and the bar keeps only the avatar, with no name or sign-out button; a profile that fails to load leaves the page where it
    is, with :guilabel:`Try again` in the user menu), ``AuthControls`` (the language and
    theme controls on the sign-in pages), ``LanguageSelector``,
    ``GoogleButton``.
