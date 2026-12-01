@@ -158,6 +158,47 @@ describe('Boards', () => {
 
       expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({ myBoards: false, starred: true })
     })
+
+    it('folds the empty sections, whatever the browser kept, and opens the others as kept', async () => {
+      localStorage.setItem(KEY, JSON.stringify({ starred: true, myBoards: true, sharedWithMe: true, templates: true }))
+      boardsServer()
+      await renderBoards()
+
+      for (const title of ['Starred', 'Shared with me', 'Templates']) {
+        expect(section(title)).toHaveAttribute('aria-expanded', 'false')
+      }
+      expect(section('My Boards')).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('unfolds an empty section for this visit, keeping nothing', async () => {
+      boardsServer()
+      const { user } = await renderBoards()
+
+      await user.click(section('Templates'))
+
+      expect(section('Templates')).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByRole('button', { name: 'New Template' })).toBeInTheDocument()
+      expect(localStorage.getItem(KEY)).toBeNull()
+      await user.click(section('Templates'))
+      expect(section('Templates')).toHaveAttribute('aria-expanded', 'false')
+      expect(localStorage.getItem(KEY)).toBeNull()
+    })
+
+    it('folds a section once it is emptied, and opens it as kept once it has a board again', async () => {
+      boardsServer({ starred: true })
+      fakeEndpoint('delete', '/api/v1/boards/:boardId/star')
+      fakeEndpoint('post', '/api/v1/boards/:boardId/star')
+      const { user } = await renderBoards()
+      expect(section('Starred')).toHaveAttribute('aria-expanded', 'true')
+
+      await user.click(screen.getAllByRole('button', { name: 'Unstar Website redesign' })[0])
+
+      await waitFor(() => expect(section('Starred')).toHaveAttribute('aria-expanded', 'false'))
+      expect(sectionTitle('Starred')).toBe('Starred (0)')
+      await user.click(screen.getByRole('button', { name: 'Star Website redesign' }))
+      await waitFor(() => expect(section('Starred')).toHaveAttribute('aria-expanded', 'true'))
+      expect(screen.getAllByRole('button', { name: 'Unstar Website redesign' })).toHaveLength(2)
+    })
   })
 
   describe('creating', () => {
@@ -184,6 +225,8 @@ describe('Boards', () => {
       const NEW = makeBoard({ id: 'board-8', name: 'Sprint', owner_id: 'user-1', is_template: true })
       const created = fakeEndpoint('post', '/api/v1/boards', () => HttpResponse.json(NEW, { status: 201 }))
       const { user } = await renderBoards()
+      // With no templates yet, the section is folded.
+      await user.click(sectionHeader('Templates'))
 
       await user.click(screen.getByRole('button', { name: 'New Template' }))
       const dialog = await screen.findByRole('dialog', { name: 'Create a new Template' })
@@ -226,7 +269,8 @@ describe('Boards', () => {
       ['Create a new Board', 'Create a new Board'],
       ['New Template', 'Create a new Template'],
     ])('closes the dialog of %s with Cancel, creating nothing', async (button, dialogName) => {
-      boardsServer()
+      // A template, so that Templates (and its New Template) is open.
+      boardsServer({ templates: [SPRINT] })
       const created = fakeEndpoint('post', '/api/v1/boards')
       const { user } = await renderBoards()
       await user.click(screen.getByRole('button', { name: button }))
@@ -482,7 +526,7 @@ describe('Boards', () => {
 
   describe('folding the sections', () => {
     it.each(['Starred', 'Shared with me', 'Templates'])('folds and unfolds %s', async (title) => {
-      boardsServer()
+      boardsServer({ starred: true, shared: [ROADMAP], templates: [SPRINT] })
       const { user } = await renderBoards()
       expect(sectionHeader(title)).toHaveAttribute('aria-expanded', 'true')
 

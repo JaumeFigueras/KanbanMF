@@ -8,7 +8,8 @@ or a client onboarding, a template saves setting the lists up every time.
 Creating a template
 -------------------
 
-In the :guilabel:`Templates` section of the boards overview, click
+In the :guilabel:`Templates` section of the boards overview (click its title
+to unfold it while you have no templates), click
 :guilabel:`New Template`, give it a name and, if you like, a colour (as for a
 board, see :doc:`boards`), and click **Save**. It opens like any board, marked
 :guilabel:`Template`.

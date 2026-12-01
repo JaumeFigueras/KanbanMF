@@ -33,7 +33,8 @@ Boards are grouped in sections:
 
 Click a section's title to fold it away; KanbanMF remembers which sections
 you folded, in this browser — except :guilabel:`Archived Boards`, which is
-folded each time you open the overview. The box in the top bar searches
+folded each time you open the overview. A section with no boards is shown
+folded too; you can still unfold it. The box in the top bar searches
 every board (see :doc:`search`). Above the sections, :guilabel:`New` creates
 a board and :guilabel:`Overdue` opens the :doc:`overdue tasks <overdue>`
 page.

@@ -21,7 +21,9 @@ import {
   TextField,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { Add, EventBusy, ExpandMore, Search } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, loadJson } from '../api/client'
@@ -79,9 +81,16 @@ function readAccordionState(): AccordionState {
 const BOARD_GRID_SX = {
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
-  gap: 2,
-  pt: 1,
+  gap: { xs: 1, sm: 2 },
+  pt: { xs: 0, sm: 1 },
 }
+
+// On a phone the sections keep only the space they need: with the
+// Accordions' disableGutters, an open title is as low as a folded one and
+// open sections sit together; the titles and tiles are 8 px from the
+// edges, and the tiles straight under the title. Elsewhere, MUI's own.
+const SECTION_SUMMARY_SX = { px: { xs: 1, sm: 2 } }
+const SECTION_DETAILS_SX = { pt: { xs: 0, sm: 1 }, px: { xs: 1, sm: 2 }, pb: { xs: 1, sm: 2 } }
 
 const EMPTY_ORDER: BoardOrderRead = { starred_ids: [], owned_ids: [], shared_ids: [], template_ids: [] }
 
@@ -145,6 +154,10 @@ export default function Boards() {
   const [boardToDelete, setBoardToDelete] = useState<BoardRead | null>(null)
   const [deleteBoardOpen, setDeleteBoardOpen] = useState(false)
   const [accordion, setAccordion] = useState<AccordionState>(readAccordionState)
+  // The empty sections unfolded on this visit (see sectionProps).
+  const [openedEmpty, setOpenedEmpty] = useState<Partial<AccordionState>>({})
+  const theme = useTheme()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
   // A change made on the page itself (a star, a restore, a drag) that
   // couldn't be saved, said at the foot of the page.
   const [failure, setFailure] = useState<string | null>(null)
@@ -155,6 +168,21 @@ export default function Boards() {
       writeStored('local', ACCORDION_KEY, JSON.stringify(next))
       return next
     })
+  }
+
+  // An empty section shows folded, whatever is remembered for it. Unfolded
+  // anyway, it stays open until the page is left, and nothing is stored:
+  // that's how Templates' New Template is reached with no templates yet.
+  function sectionProps(key: keyof AccordionState, count: number) {
+    const empty = count === 0
+    return {
+      expanded: empty ? Boolean(openedEmpty[key]) : accordion[key],
+      onChange: () => {
+        if (empty) setOpenedEmpty(prev => ({ ...prev, [key]: !prev[key] }))
+        else toggleAccordion(key)
+      },
+      disableGutters: isPhone,
+    }
   }
 
   const handleLocaleChanged = useCallback((num: string, fmt: 'numeric' | 'textual') => {
@@ -644,13 +672,13 @@ export default function Boards() {
         {sectionsLoad === 'loaded' && (
           <>
             {/* Starred */}
-            <Accordion expanded={accordion.starred} onChange={() => toggleAccordion('starred')}>
-              <AccordionSummary expandIcon={<ExpandMore />}>
+            <Accordion {...sectionProps('starred', starredBoards.length)}>
+              <AccordionSummary expandIcon={<ExpandMore />} sx={SECTION_SUMMARY_SX}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {t('boards.starredBoards')} ({starredBoards.length})
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails>
+              <AccordionDetails sx={SECTION_DETAILS_SX}>
                 {starredBoards.length === 0
                   ? <Typography variant="body2" color="text.secondary">{t('boards.noBoardsYet')}</Typography>
                   : <DndContext
@@ -692,13 +720,13 @@ export default function Boards() {
             </Accordion>
 
             {/* My Boards */}
-            <Accordion expanded={accordion.myBoards} onChange={() => toggleAccordion('myBoards')}>
-              <AccordionSummary expandIcon={<ExpandMore />}>
+            <Accordion {...sectionProps('myBoards', myBoards.length)}>
+              <AccordionSummary expandIcon={<ExpandMore />} sx={SECTION_SUMMARY_SX}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {t('boards.myBoards')} ({myBoards.length})
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails>
+              <AccordionDetails sx={SECTION_DETAILS_SX}>
                 {myBoards.length === 0
                   ? <Typography variant="body2" color="text.secondary">{t('boards.noBoardsYet')}</Typography>
                   : <DndContext
@@ -740,13 +768,13 @@ export default function Boards() {
             </Accordion>
 
             {/* Shared with me */}
-            <Accordion expanded={accordion.sharedWithMe} onChange={() => toggleAccordion('sharedWithMe')}>
-              <AccordionSummary expandIcon={<ExpandMore />}>
+            <Accordion {...sectionProps('sharedWithMe', sharedBoards.length)}>
+              <AccordionSummary expandIcon={<ExpandMore />} sx={SECTION_SUMMARY_SX}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {t('boards.sharedWithMe')} ({sharedBoards.length})
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails>
+              <AccordionDetails sx={SECTION_DETAILS_SX}>
                 {sharedBoards.length === 0
                   ? <Typography variant="body2" color="text.secondary">{t('boards.noBoardsYet')}</Typography>
                   : <DndContext
@@ -788,13 +816,13 @@ export default function Boards() {
             </Accordion>
 
             {/* Templates — owned and shared together; never starred */}
-            <Accordion expanded={accordion.templates} onChange={() => toggleAccordion('templates')}>
-              <AccordionSummary expandIcon={<ExpandMore />}>
+            <Accordion {...sectionProps('templates', templateBoards.length)}>
+              <AccordionSummary expandIcon={<ExpandMore />} sx={SECTION_SUMMARY_SX}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                   {t('boards.templates')} ({templateBoards.length})
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails>
+              <AccordionDetails sx={SECTION_DETAILS_SX}>
                 <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
                   <Button variant="outlined" size="small" startIcon={<Add />} onClick={() => setCreateTemplateOpen(true)}>
                     {t('boards.newTemplate')}
@@ -850,13 +878,14 @@ export default function Boards() {
           expanded={showArchived}
           onChange={(_, expanded) => { if (expanded) handleToggleArchived(); else setShowArchived(false) }}
           slotProps={{ transition: { unmountOnExit: true } }}
+          disableGutters={isPhone}
         >
-          <AccordionSummary expandIcon={<ExpandMore />}>
+          <AccordionSummary expandIcon={<ExpandMore />} sx={SECTION_SUMMARY_SX}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
               {t('boards.archivedBoards')}{showArchived && archivedLoad === 'loaded' && ` (${archivedBoards.length})`}
             </Typography>
           </AccordionSummary>
-          <AccordionDetails>
+          <AccordionDetails sx={SECTION_DETAILS_SX}>
             <Box
               component="form"
               role="search"
