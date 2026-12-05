@@ -72,9 +72,11 @@ Account
 Shared pieces
    ``ColorPicker`` (the fixed palette behind every colour dialog; on a phone
    its swatches shrink, from 36 px, so that all ten columns fit),
-   ``ColorDialogActions`` (the board, list and card colour dialogs' Reset to
-   default, Cancel and Save, on one line, each with a box; on a phone Reset
-   is an icon, as the three don't fit in words),
+   ``ResetDialogActions`` (the buttons of the board, list and card colour
+   dialogs and of the avatar dialog, on one line, each with a box: the reset
+   that puts back the default — Reset to default, Remove avatar — at the
+   left, Cancel and Save at the right; on a phone the reset is an icon, as
+   the three don't fit in words),
    ``ViewBar`` (the orange bar under the top bar of the archive and the
    overdue tasks: back first, a link or a button, then an icon and the
    view's name, on two lines if given a subtitle; on a phone back is only an

@@ -107,7 +107,9 @@ Change password
 
 Change / Remove avatar
    Upload a picture to use instead of your initials, or remove the current
-   one. JPEG, PNG, WebP and GIF are accepted, up to 100 KB.
+   one with :guilabel:`Remove avatar`, the button at the left (on a phone,
+   the square one with a crossed-out person). JPEG, PNG, WebP and GIF are
+   accepted, up to 100 KB.
 
 Language and Localization, and the theme
    See :doc:`preferences`.

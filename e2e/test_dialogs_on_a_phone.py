@@ -5,8 +5,9 @@ three dates' fields lined up, nothing sticking out of the dialog sideways,
 and a whole date shown in its field, down to 320 px; the creator, members
 and assignees on one line, their avatars going on to more lines when they
 don't fit. The colour dialogs: every column of the palette shown, and their
-three buttons on one line, in Catalan too."""
+three buttons on one line, in Catalan too, as the avatar dialog's."""
 
+import base64
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -18,6 +19,9 @@ DATES = ["Start", "Due", "End"]
 
 # Whether the field shows its date whole: its last section ends before the
 # calendar button starts.
+# A 1x1 PNG, for a user to have an avatar.
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=")
+
 SHOWN_WHOLE = """group => {
   const sections = group.querySelectorAll('[role=spinbutton]')
   const button = group.closest('.MuiPickersInputBase-root').querySelector('button')
@@ -109,11 +113,34 @@ def test_the_colour_dialogs_buttons_share_one_line(page, make_user, sign_in, mak
     page.goto(f"/boards/{board.id}")
     page.get_by_role("button", name=menu, exact=True).click()
     page.get_by_role("menuitem", name=item).click()
-    dialog = page.get_by_role("dialog")
 
+    assert_on_one_line(page.get_by_role("dialog"), buttons)
+
+
+@pytest.mark.parametrize("language, profile, item, buttons", [
+    (None, "User profile", "Change / Remove avatar", ["Remove avatar", "Cancel", "Save"]),
+    ("ca_ES", "Perfil d'usuari", "Canvia / Elimina l'avatar", ["Elimina l'avatar", "Cancel·la", "Desa"]),
+])
+def test_the_avatar_dialogs_buttons_share_one_line(page, make_user, sign_in, api, language, profile, item, buttons):
+    user = make_user()
+    client = api(user)
+    if language:
+        client.put("/users/me/preferences", json={"language_locale": language}).raise_for_status()
+    client.put("/users/me/avatar", files={"file": ("me.png", PNG, "image/png")}).raise_for_status()
+    page.set_viewport_size({"width": 320, "height": 844})
+    sign_in(user)
+    page.goto("/boards")
+    page.get_by_role("button", name=profile, exact=True).click()
+    page.get_by_role("menuitem", name=item).click()
+
+    assert_on_one_line(page.get_by_role("dialog"), buttons)
+
+
+def assert_on_one_line(dialog, buttons):
+    """The dialog's three buttons on one line, left to right, inside its 24 px
+    margins."""
     boxes = [dialog.get_by_role("button", name=name, exact=True).bounding_box() for name in buttons]
     assert len({round(b["y"] + b["height"] / 2) for b in boxes}) == 1
-    # Inside the dialog's 24 px margins, left to right.
     paper = dialog.bounding_box()
     assert paper["x"] + 24 <= boxes[0]["x"]
     assert boxes[0]["x"] + boxes[0]["width"] <= boxes[1]["x"]

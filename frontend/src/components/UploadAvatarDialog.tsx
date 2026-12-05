@@ -4,15 +4,15 @@ import {
   Box,
   Button,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   Stack,
   Typography,
 } from '@mui/material'
-import { CloudUpload } from '@mui/icons-material'
+import { CloudUpload, NoAccounts } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '../api/client'
+import ResetDialogActions from './ResetDialogActions'
 
 const MAX_SIZE_BYTES = 100 * 1024
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
@@ -164,19 +164,15 @@ export default function UploadAvatarDialog({
           </Typography>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="error" variant="outlined" disabled={saving}>
-          {t('common.cancel')}
-        </Button>
-        {hasAvatar && (
-          <Button onClick={handleRemove} color="warning" variant="outlined" disabled={saving}>
-            {t('boards.removeAvatar')}
-          </Button>
-        )}
-        <Button onClick={handleSave} color="success" variant="contained" disabled={saving || !file}>
-          {t('common.save')}
-        </Button>
-      </DialogActions>
+      {/* Removing it puts back the default, your initials: the colour
+          dialogs' Reset, with a crossed-out person on a phone. */}
+      <ResetDialogActions
+        reset={hasAvatar ? { label: t('boards.removeAvatar'), icon: <NoAccounts />, onClick: handleRemove } : undefined}
+        onCancel={onClose}
+        onSave={handleSave}
+        saving={saving}
+        saveDisabled={!file}
+      />
     </Dialog>
   )
 }

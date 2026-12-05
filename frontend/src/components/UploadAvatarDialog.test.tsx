@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse } from 'msw'
 import { fakeEndpoint, heldAnswer } from '../test/endpoints'
 import { renderWithProviders } from '../test/render'
+import { onPhone } from '../test/phone'
 import UploadAvatarDialog from './UploadAvatarDialog'
 
 const AVATAR = '/api/v1/users/me/avatar'
@@ -80,6 +81,23 @@ describe('UploadAvatarDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Change / Remove avatar' })).toBeInTheDocument()
     expect(preview()).toHaveAttribute('src', CURRENT)
     expect(button('Remove avatar')).toBeEnabled()
+  })
+
+  // As the colour dialogs' Reset to default: removing it puts back the default.
+  it('puts Remove avatar at the left, grey, apart from Cancel and Save', () => {
+    renderDialog({ hasAvatar: true })
+
+    const actions = button('Cancel').closest<HTMLElement>('.MuiDialogActions-root')!
+    expect(within(actions).getAllByRole('button').map((b) => b.textContent)).toEqual(['Remove avatar', 'Cancel', 'Save'])
+    expect(button('Remove avatar')).toHaveClass('MuiButton-outlined', 'MuiButton-colorInherit')
+  })
+
+  it('makes Remove avatar a crossed-out person on a phone, still named for screen readers', () => {
+    onPhone()
+    renderDialog({ hasAvatar: true })
+
+    expect(button('Remove avatar')).toHaveTextContent('')
+    expect(button('Remove avatar')).toContainElement(screen.getByTestId('NoAccountsIcon'))
   })
 
   it('previews a chosen image, with its name and size, ready to save', async () => {

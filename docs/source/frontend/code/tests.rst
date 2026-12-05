@@ -208,7 +208,8 @@ The test files
    assignees on one line, four members and their + on two. A colour dialog
    at 390 and 320 px showing all ten columns of the palette, its swatches
    shrunk to fit, and at a computer's width as before (36 px); and its three
-   buttons on one line at 320 px, in English and in Catalan.
+   buttons on one line at 320 px, in English and in Catalan, as the avatar
+   dialog's for someone with an avatar.
 
 ``test_dragging_board_tiles.py``
    The boards page's tiles, in each of its four sections: each person's

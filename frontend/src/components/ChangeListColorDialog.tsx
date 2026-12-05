@@ -5,12 +5,13 @@ import {
   DialogContent,
   DialogTitle,
 } from '@mui/material'
+import { FormatColorReset } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import type { BoardListRead } from '../types/board'
 import { apiFetch } from '../api/client'
 import { DEFAULT_COLOR } from './ChangeBoardColorDialog'
 import ColorPicker from './ColorPicker'
-import ColorDialogActions from './ColorDialogActions'
+import ResetDialogActions from './ResetDialogActions'
 
 interface Props {
   open: boolean
@@ -86,7 +87,12 @@ export default function ChangeListColorDialog({ open, onClose, list, currentColo
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <ColorPicker value={color} onChange={setColor} />
       </DialogContent>
-      <ColorDialogActions onReset={handleReset} onCancel={onClose} onSave={handleSave} saving={saving} />
+      <ResetDialogActions
+        reset={{ label: t('boards.resetColorToDefault'), icon: <FormatColorReset />, onClick: handleReset }}
+        onCancel={onClose}
+        onSave={handleSave}
+        saving={saving}
+      />
     </Dialog>
   )
 }
