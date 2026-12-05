@@ -390,20 +390,16 @@ export default function ArchivedListsView({
           <Typography variant="body2" color="text.secondary">{t('board.noArchivedLists')}</Typography>
         </Box>
       ) : (
-        // Multi-column (masonry-like) flow: columns fill top-to-bottom and
-        // wrap downward once the row is full, instead of growing endlessly
-        // to the right — columns naturally vary in height with their cards.
-        // On a phone that's one column: the lists one under another, as wide
-        // as the screen but for 8 px each side.
-        <Box sx={{ p: { xs: 1, sm: 2 }, columnWidth: 330, columnGap: '16px' }}>
+        // One column, the lists one under another: the archive is for
+        // finding things, so one order, top to bottom, reads best. Centred,
+        // no wider than card names read well; on a phone as wide as the
+        // screen but for 8 px each side.
+        <Box sx={{ p: { xs: 1, sm: 2 }, maxWidth: 680, mx: 'auto' }}>
           {columns.map(column => (
             <Paper
               key={column.listId}
               elevation={2}
               sx={{
-                width: { xs: '100%', sm: 330 },
-                display: 'inline-block',
-                breakInside: 'avoid',
                 mb: { xs: 1, sm: 2 },
                 borderRadius: 2,
                 overflow: 'hidden',

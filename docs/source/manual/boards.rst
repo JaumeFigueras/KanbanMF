@@ -260,8 +260,8 @@ Archived lists and cards
 
 :guilabel:`Archived Lists & Cards` in the board's bar (on a phone, in its ⋮
 menu) shows what has been archived on the board: archived lists, with their
-cards, and archived cards from lists that are still on the board. On a phone
-they're shown one under another, as wide as the screen.
+cards, and archived cards from lists that are still on the board. They're
+shown one under another, in one column: on a phone as wide as the screen.
 
 .. figure:: img/archive-view.png
    :alt: The Archived Lists & Cards view.
