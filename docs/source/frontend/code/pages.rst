@@ -65,7 +65,10 @@ in ``src/App.tsx`` (see :doc:`../stack`). All API paths below are under
    year/month filter; the table of entries grouped by day with totals and
    overlap warnings; the start/add/edit/delete dialogs;
    and the CSV export, built in the browser from the rows on screen. Uses
-   ``/time-entries`` and its sub-routes.
+   ``/time-entries`` and its sub-routes. On a phone the bar keeps one line,
+   Start and a ⋮ with Add entry and Export CSV (End is the strip's alone);
+   the year and month go above the page, the strip is stacked, and
+   ``TimeEntryList`` stands in for the table.
 
 ``SignIn`` — ``/signin``
    E-mail and password sign-in (``/auth/local/login``), or the Google button.

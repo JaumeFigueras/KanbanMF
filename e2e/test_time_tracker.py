@@ -3,11 +3,13 @@
 """The time tracker's Pause and Continue against the real backend: a pause is
 kept by the server, so it outlasts a reload and shows on a page opened later,
 and Continue starts a copy of the paused entry. jsdom's faked endpoints can
-show neither."""
+show neither. And the page on a phone, which jsdom can't lay out: its bar on
+one line, nothing sticking out sideways, the task's strip stacked."""
 
 import re
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from playwright.sync_api import expect
 
 NOTHING_TRACKED = "No task is being tracked right now."
@@ -126,3 +128,71 @@ def test_ending_a_pause_leaves_the_entries_as_they_are(page, make_user, sign_in,
     # The pause is over on the server too.
     page.reload()
     expect(page.get_by_text(NOTHING_TRACKED)).to_be_visible()
+
+
+# At 320 px; Catalan's words are the longest.
+@pytest.mark.parametrize("language, start, menu, pause, end, delete", [
+    (None, "Start", "Time tracker menu", "Pause", "End", "Delete entry"),
+    ("ca_ES", "Comença", "Menú del comptador de temps", "Pausa", "Acaba", "Elimina el registre"),
+])
+def test_on_a_phone_the_page_fits_its_width(page, make_user, sign_in, make_board, api, language, start, menu, pause,
+                                            end, delete):
+    user = make_user()
+    board = make_board(user, {"Doing": ["Homepage layout"]})
+    client = api(user)
+    if language:
+        client.put("/users/me/preferences", json={"language_locale": language}).raise_for_status()
+    # A task being tracked, and a minute recorded just before, with a comment
+    # longer than a line.
+    card = {"board_id": board.id, "list_id": board.lists["Doing"], "card_id": board.cards["Homepage layout"]}
+    now = datetime.now(timezone.utc)
+    client.post("/time-entries", json={
+        **card, "started_at": (now - timedelta(minutes=2)).isoformat(),
+        "ended_at": (now - timedelta(minutes=1)).isoformat(),
+        "comment": "Checked the header on a phone, then the footer, then the menus",
+    }).raise_for_status()
+    client.post("/time-entries/start", json=card).raise_for_status()
+    page.set_viewport_size({"width": 320, "height": 844})
+    sign_in(user)
+    page.goto("/time-tracker")
+    tracking = strip(page)
+    expect(clock(tracking)).to_be_visible()
+    expect(page.get_by_role("button", name=delete)).to_be_visible()
+
+    # The bar on one line, and the page's first field, the year, below it.
+    bar = page.get_by_role("banner").nth(1)
+    assert middle(bar.get_by_role("button", name=start)) == middle(bar.get_by_role("button", name=menu))
+    under_bar = bottom(bar)
+    assert page.get_by_role("combobox").first.bounding_box()["y"] >= under_bar
+    assert page.evaluate("document.documentElement.scrollWidth") == 320
+
+    # The task on the whole width, its clock under it, and the two buttons
+    # side by side under the clock, inside the strip.
+    name = tracking.get_by_text("Homepage layout", exact=True)
+    assert name.bounding_box()["y"] >= under_bar
+    assert clock(tracking).bounding_box()["y"] >= bottom(name)
+    paused, ended = tracking.get_by_role("button", name=pause), tracking.get_by_role("button", name=end)
+    assert middle(paused) == middle(ended)
+    assert paused.bounding_box()["y"] >= bottom(clock(tracking))
+    box = tracking.bounding_box()
+    assert box["x"] < paused.bounding_box()["x"]
+    assert right(paused) <= ended.bounding_box()["x"]
+    assert right(ended) < box["x"] + box["width"]
+
+    # The recorded entry's buttons in sight.
+    assert right(page.get_by_role("button", name=delete)) <= 320
+
+
+def middle(locator) -> int:
+    box = locator.bounding_box()
+    return round(box["y"] + box["height"] / 2)
+
+
+def bottom(locator) -> float:
+    box = locator.bounding_box()
+    return box["y"] + box["height"]
+
+
+def right(locator) -> float:
+    box = locator.bounding_box()
+    return box["x"] + box["width"]

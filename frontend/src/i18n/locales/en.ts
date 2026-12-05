@@ -405,6 +405,7 @@ const en = {
     labelsColumn: 'Labels',
     commentColumn: 'Comment',
     actionsColumn: 'Actions',
+    menu: 'Time tracker menu',
     overlapWarning: 'This entry overlaps another one.',
     noEntries: 'No time recorded for this period.',
     loadFailed: 'Your time entries couldn\'t be loaded.',

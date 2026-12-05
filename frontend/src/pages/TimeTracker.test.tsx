@@ -7,6 +7,7 @@ import { DROPPED, SERVER_ERROR, fakeEndpoint, heldAnswer } from '../test/endpoin
 import type { Answer } from '../test/endpoints'
 import { makeTimeEntry } from '../test/fixtures'
 import { renderWithProviders } from '../test/render'
+import { onPhone } from '../test/phone'
 import TimeTracker from './TimeTracker'
 
 const RUNNING = makeTimeEntry({ id: 'entry-1', card_name: 'Homepage layout', started_at: '2026-01-16T09:00:00Z', ended_at: null })
@@ -937,6 +938,81 @@ describe('TimeTracker', () => {
     })
   })
 
+  describe('on a phone', () => {
+    // The bar under the top bar.
+    const bar = () => screen.getAllByRole('banner')[1]
+    // An entry of the list, from its card's name.
+    const listed = (card: string) => screen.getByText(card).parentElement!
+
+    it('keeps the bar to Start and a menu, puts the year and month above the page, and End only in the strip', async () => {
+      onPhone()
+      fixClock()
+      entriesServer([TRACKING, FOOTER])
+      renderAs()
+      await screen.findByText('Footer links')
+
+      expect(within(bar()).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent))
+        .toEqual(['Start', 'Time tracker menu'])
+      expect(within(bar()).queryByRole('combobox')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('combobox').map((c) => c.textContent)).toEqual(['2026', 'January'])
+      expect(screen.getAllByRole('button', { name: 'End' })).toEqual([within(strip()).getByRole('button', { name: 'End' })])
+    })
+
+    it('adds an entry from the bar\'s menu', async () => {
+      onPhone()
+      fixClock()
+      entriesServer([FOOTER])
+      fakeCardChoices()
+      fakeEndpoint('get', '/api/v1/time-entries/last-end', () => HttpResponse.json(null))
+      const { user } = renderAs()
+      await screen.findByText('Footer links')
+
+      await user.click(screen.getByRole('button', { name: 'Time tracker menu' }))
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Add entry', 'Export CSV'])
+      await user.click(screen.getByRole('menuitem', { name: 'Add entry' }))
+
+      const dialog = await screen.findByRole('dialog', { name: 'Add Time Entry' })
+      await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Card' })).toHaveTextContent('Homepage layout'))
+    })
+
+    it('offers nothing to export from the menu when no time is recorded', async () => {
+      onPhone()
+      fixClock()
+      entriesServer([TRACKING])
+      const { user } = renderAs()
+      await screen.findByText('No time recorded for this period.')
+
+      await user.click(screen.getByRole('button', { name: 'Time tracker menu' }))
+
+      expect(screen.getByRole('menuitem', { name: 'Export CSV' })).toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('lists the entries instead of the table, each edited and deleted from the list', async () => {
+      onPhone()
+      const server = entriesServer([FOOTER, CONTACT])
+      const deleted = fakeEndpoint('delete', '/api/v1/time-entries/:entryId')
+      const { user } = renderAs()
+      await screen.findByText('Footer links')
+
+      expect(screen.queryByRole('table')).not.toBeInTheDocument()
+      expect(listed('Footer links')).toHaveTextContent('10:00 – 11:001:00')
+
+      await user.click(within(listed('Footer links')).getByRole('button', { name: 'Edit entry' }))
+      const editing = await screen.findByRole('dialog', { name: 'Edit Time Entry' })
+      expect(within(editing).getByRole('textbox', { name: 'Card' })).toHaveValue('Footer links')
+      await user.click(within(editing).getByRole('button', { name: 'Cancel' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+      await user.click(within(listed('Footer links')).getByRole('button', { name: 'Delete entry' }))
+      await user.click(within(await screen.findByRole('dialog', { name: 'Delete time entry?' })).getByRole('button', { name: 'Delete' }))
+
+      await waitFor(() => expect(screen.queryByText('Footer links')).not.toBeInTheDocument())
+      expect(screen.getByText('Contact form')).toBeInTheDocument()
+      expect(deleted.requests.map((r) => r.url.pathname)).toEqual(['/api/v1/time-entries/entry-2'])
+      await waitFor(() => expect(server.yearLoads()).toBe(2))
+    })
+  })
+
   describe('loads that fail', () => {
     it("says the entries couldn't be loaded, rather than that nothing is tracked, and loads them with Try again", async () => {
       const server = entriesServer()
@@ -1100,6 +1176,20 @@ describe('TimeTracker', () => {
         '\uFEFF"Start","End","Duration","Hours","Board","Card","Labels","Comment"',
         '"2026-01-15 10:00","2026-01-15 11:00","1:00","1.00","Català","\'=HYPERLINK(""https://example.com/x"",""Click"")","\'@risk, Design","\'-5 minutes for the ""review"""',
       ])
+    })
+
+    it('exports from the bar\'s menu on a phone', async () => {
+      onPhone()
+      fixClock()
+      entriesServer([FOOTER])
+      const download = catchDownload()
+      const { user } = renderAs()
+      await screen.findByText('Footer links')
+
+      await user.click(screen.getByRole('button', { name: 'Time tracker menu' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Export CSV' }))
+
+      expect(download.names).toEqual(['time-entries-2026-01.csv'])
     })
 
     it('names the file after the year with All months, and leaves out the entry being tracked', async () => {

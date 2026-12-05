@@ -60,7 +60,10 @@ Time tracker
    ``StartTimeEntryDialog``, ``TimeEntryDialog`` (add and edit),
    ``DeleteTimeEntryDialog``, and ``CardPicker``, the board → list → card
    chooser both entry dialogs use, which offers the most-used boards and
-   lists first.
+   lists first. ``TimeEntryList`` is the entries on a phone, in place of the
+   table: the same days with their totals, each entry on a few lines (its
+   times, only the time unless it ends on another day, then the card, the
+   board, the labels and the comment).
 
 Account
    ``ChangeDisplayNameDialog``, ``ChangePasswordDialog``,

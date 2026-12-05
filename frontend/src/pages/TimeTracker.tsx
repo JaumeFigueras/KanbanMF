@@ -6,6 +6,9 @@ import {
   IconButton,
   FormControl,
   InputLabel,
+  ListItemIcon,
+  ListItemText,
+  Menu,
   MenuItem,
   Paper,
   Select,
@@ -18,13 +21,16 @@ import {
   Toolbar,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import {
   Add,
   Delete,
   Download,
   Edit,
   ErrorOutlined,
+  MoreVert,
   Pause,
   PlayArrow,
   Stop,
@@ -38,6 +44,7 @@ import StartTimeEntryDialog from '../components/StartTimeEntryDialog'
 import TimeEntryDialog from '../components/TimeEntryDialog'
 import DeleteTimeEntryDialog from '../components/DeleteTimeEntryDialog'
 import LabelChips from '../components/LabelChips'
+import TimeEntryList from '../components/TimeEntryList'
 import LoadFailure from '../components/LoadFailure'
 import FailureMessage from '../components/FailureMessage'
 import type { LoadState } from '../components/LoadFailure'
@@ -62,6 +69,10 @@ function filterRange(year: number, month: string): { from: string; to: string } 
 
 export default function TimeTracker() {
   const { t } = useTranslation()
+  const theme = useTheme()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
+  // The ⋮ of the bar on a phone: Add entry and Export CSV.
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null)
   const [numberLocale, setNumberLocale] = useState('en')
   const [dateFormat, setDateFormat] = useState<DateFormat>('numeric')
 
@@ -167,6 +178,11 @@ export default function TimeTracker() {
       : { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }
     return new Intl.DateTimeFormat(intlCodeFor(numberLocale), options).format(new Date(iso))
   }, [numberLocale, dateFormat])
+
+  // Only the time, under the day it's on: the list on a phone.
+  const formatTime = useCallback((iso: string) => (
+    new Intl.DateTimeFormat(intlCodeFor(numberLocale), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  ), [numberLocale])
 
   // The weekday is in both formats on purpose: a day total only means
   // something once you can see whether it was a working day.
@@ -287,6 +303,39 @@ export default function TimeTracker() {
     URL.revokeObjectURL(url)
   }
 
+  // The year and the month: in the bar on a computer, above the page on a
+  // phone, where the bar keeps one line.
+  const periodFields = (
+    <>
+      <FormControl size="small" sx={{ minWidth: 110, flex: { xs: 1, sm: 'none' } }}>
+        <InputLabel>{t('timeTracker.year')}</InputLabel>
+        <Select
+          label={t('timeTracker.year')}
+          value={String(year)}
+          onChange={(e) => setYear(Number(e.target.value))}
+        >
+          {yearOptions.map((y) => (
+            <MenuItem key={y} value={String(y)}>{y}</MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+
+      <FormControl size="small" sx={{ minWidth: 150, flex: { xs: 1, sm: 'none' } }}>
+        <InputLabel>{t('timeTracker.month')}</InputLabel>
+        <Select
+          label={t('timeTracker.month')}
+          value={month}
+          onChange={(e) => setMonth(e.target.value)}
+        >
+          <MenuItem value={ALL_MONTHS}>{t('timeTracker.allMonths')}</MenuItem>
+          {monthNames.map((name, index) => (
+            <MenuItem key={name} value={String(index)}>{name}</MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+    </>
+  )
+
   return (
     <>
       <MainAppBar
@@ -296,7 +345,9 @@ export default function TimeTracker() {
         }}
       />
 
-      {/* Secondary toolbar — same placement as the board page's own. */}
+      {/* Secondary toolbar — same placement as the board page's own. On a
+          phone it keeps one line, as the board's does: Start, and a ⋮ with
+          Add entry and Export CSV. End is in the strip, right under it. */}
       <AppBar position="fixed" color="default" elevation={1} sx={{ top: { xs: '56px', sm: '64px' } }}>
         <Toolbar sx={{ gap: 1, flexWrap: 'wrap' }}>
           <Button
@@ -309,72 +360,70 @@ export default function TimeTracker() {
           >
             {t('timeTracker.start')}
           </Button>
-          <Button
-            variant="outlined"
-            color="inherit"
-            size="small"
-            startIcon={<Stop />}
-            onClick={handleStop}
-            disabled={current === null || busy}
-          >
-            {t('timeTracker.end')}
-          </Button>
-          <Button
-            variant="outlined"
-            color="inherit"
-            size="small"
-            startIcon={<Add />}
-            onClick={() => { setEditingEntry(null); setEntryDialogOpen(true) }}
-          >
-            {t('timeTracker.addEntry')}
-          </Button>
+          {!isPhone && (
+            <>
+              <Button
+                variant="outlined"
+                color="inherit"
+                size="small"
+                startIcon={<Stop />}
+                onClick={handleStop}
+                disabled={current === null || busy}
+              >
+                {t('timeTracker.end')}
+              </Button>
+              <Button
+                variant="outlined"
+                color="inherit"
+                size="small"
+                startIcon={<Add />}
+                onClick={() => { setEditingEntry(null); setEntryDialogOpen(true) }}
+              >
+                {t('timeTracker.addEntry')}
+              </Button>
+            </>
+          )}
 
           <Box sx={{ flexGrow: 1 }} />
 
-          <FormControl size="small" sx={{ minWidth: 110 }}>
-            <InputLabel>{t('timeTracker.year')}</InputLabel>
-            <Select
-              label={t('timeTracker.year')}
-              value={String(year)}
-              onChange={(e) => setYear(Number(e.target.value))}
-            >
-              {yearOptions.map((y) => (
-                <MenuItem key={y} value={String(y)}>{y}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel>{t('timeTracker.month')}</InputLabel>
-            <Select
-              label={t('timeTracker.month')}
-              value={month}
-              onChange={(e) => setMonth(e.target.value)}
-            >
-              <MenuItem value={ALL_MONTHS}>{t('timeTracker.allMonths')}</MenuItem>
-              {monthNames.map((name, index) => (
-                <MenuItem key={name} value={String(index)}>{name}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <Button
-            variant="outlined"
-            color="inherit"
-            size="small"
-            startIcon={<Download />}
-            onClick={handleExport}
-            disabled={recorded.length === 0}
-          >
-            {t('timeTracker.export')}
-          </Button>
+          {isPhone ? (
+            <IconButton color="inherit" edge="end" aria-label={t('timeTracker.menu')} onClick={(e) => setMenuAnchor(e.currentTarget)}>
+              <MoreVert />
+            </IconButton>
+          ) : (
+            <>
+              {periodFields}
+              <Button
+                variant="outlined"
+                color="inherit"
+                size="small"
+                startIcon={<Download />}
+                onClick={handleExport}
+                disabled={recorded.length === 0}
+              >
+                {t('timeTracker.export')}
+              </Button>
+            </>
+          )}
         </Toolbar>
       </AppBar>
 
+      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+        <MenuItem onClick={() => { setMenuAnchor(null); setEditingEntry(null); setEntryDialogOpen(true) }}>
+          <ListItemIcon><Add fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('timeTracker.addEntry')}</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setMenuAnchor(null); handleExport() }} disabled={recorded.length === 0}>
+          <ListItemIcon><Download fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('timeTracker.export')}</ListItemText>
+        </MenuItem>
+      </Menu>
+
       <Toolbar />
       <Toolbar />
 
-      <Box sx={{ p: 2 }}>
+      <Box sx={{ p: { xs: 1, sm: 2 } }}>
+        {isPhone && <Box sx={{ display: 'flex', gap: 1, pt: 1, mb: 2 }}>{periodFields}</Box>}
         {load === 'failed' && (
           <LoadFailure message={t('timeTracker.loadFailed')} onRetry={retryEntries} />
         )}
@@ -382,8 +431,18 @@ export default function TimeTracker() {
           <>
             <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
               {current ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                // On a phone stacked: the task on the whole width, then its
+                // clock, then Pause (or Continue) and End side by side.
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    gap: { xs: 1, sm: 2 },
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <Box sx={{ minWidth: 0, flex: { xs: 'none', sm: 1 } }}>
                     <Typography variant="overline" color="text.secondary">
                       {running ? t('timeTracker.currentTask') : t('timeTracker.pausedTask')}
                     </Typography>
@@ -415,34 +474,41 @@ export default function TimeTracker() {
                   <Typography variant="h4" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {formatRunning(durationSeconds(current.started_at, current.ended_at, now))}
                   </Typography>
-                  {running ? (
+                  {/* Its own line on a phone, half the width each; on a
+                      computer the two are the line's own. */}
+                  <Box sx={{ display: { xs: 'flex', sm: 'contents' }, gap: 1 }}>
+                    {running ? (
+                      <Button
+                        variant="outlined"
+                        startIcon={<Pause />}
+                        onClick={() => changeCurrent('pause', 'timeTracker.pauseFailed')}
+                        disabled={busy}
+                        sx={{ flex: { xs: 1, sm: 'none' } }}
+                      >
+                        {t('timeTracker.pause')}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outlined"
+                        startIcon={<PlayArrow />}
+                        onClick={() => changeCurrent('continue', 'timeTracker.continueFailed')}
+                        disabled={busy}
+                        sx={{ flex: { xs: 1, sm: 'none' } }}
+                      >
+                        {t('timeTracker.continue')}
+                      </Button>
+                    )}
                     <Button
-                      variant="outlined"
-                      startIcon={<Pause />}
-                      onClick={() => changeCurrent('pause', 'timeTracker.pauseFailed')}
+                      variant="contained"
+                      color="error"
+                      startIcon={<Stop />}
+                      onClick={handleStop}
                       disabled={busy}
+                      sx={{ flex: { xs: 1, sm: 'none' } }}
                     >
-                      {t('timeTracker.pause')}
+                      {t('timeTracker.end')}
                     </Button>
-                  ) : (
-                    <Button
-                      variant="outlined"
-                      startIcon={<PlayArrow />}
-                      onClick={() => changeCurrent('continue', 'timeTracker.continueFailed')}
-                      disabled={busy}
-                    >
-                      {t('timeTracker.continue')}
-                    </Button>
-                  )}
-                  <Button
-                    variant="contained"
-                    color="error"
-                    startIcon={<Stop />}
-                    onClick={handleStop}
-                    disabled={busy}
-                  >
-                    {t('timeTracker.end')}
-                  </Button>
+                  </Box>
                 </Box>
               ) : (
                 <Typography variant="body2" color="text.secondary">
@@ -451,94 +517,107 @@ export default function TimeTracker() {
               )}
             </Paper>
 
-            <TableContainer component={Paper} variant="outlined">
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    {/* Unlabelled: it only ever holds the overlap warning. */}
-                    <TableCell sx={{ width: 40 }} />
-                    <TableCell>{t('timeTracker.startColumn')}</TableCell>
-                    <TableCell>{t('timeTracker.endColumn')}</TableCell>
-                    <TableCell align="right">{t('timeTracker.durationColumn')}</TableCell>
-                    <TableCell>{t('timeTracker.boardColumn')}</TableCell>
-                    <TableCell>{t('timeTracker.cardColumn')}</TableCell>
-                    <TableCell>{t('timeTracker.labelsColumn')}</TableCell>
-                    <TableCell>{t('timeTracker.commentColumn')}</TableCell>
-                    <TableCell align="right">{t('timeTracker.actionsColumn')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {recorded.length === 0 && (
+            {isPhone ? (
+              <TimeEntryList
+                days={days}
+                overlapping={overlapping}
+                now={now}
+                formatDay={formatDay}
+                formatStamp={formatStamp}
+                formatTime={formatTime}
+                onEdit={(entry) => { setEditingEntry(entry); setEntryDialogOpen(true) }}
+                onDelete={setDeletingEntry}
+              />
+            ) : (
+              <TableContainer component={Paper} variant="outlined">
+                <Table size="small">
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={9}>
-                        <Typography variant="body2" color="text.secondary">
-                          {t('timeTracker.noEntries')}
-                        </Typography>
-                      </TableCell>
+                      {/* Unlabelled: it only ever holds the overlap warning. */}
+                      <TableCell sx={{ width: 40 }} />
+                      <TableCell>{t('timeTracker.startColumn')}</TableCell>
+                      <TableCell>{t('timeTracker.endColumn')}</TableCell>
+                      <TableCell align="right">{t('timeTracker.durationColumn')}</TableCell>
+                      <TableCell>{t('timeTracker.boardColumn')}</TableCell>
+                      <TableCell>{t('timeTracker.cardColumn')}</TableCell>
+                      <TableCell>{t('timeTracker.labelsColumn')}</TableCell>
+                      <TableCell>{t('timeTracker.commentColumn')}</TableCell>
+                      <TableCell align="right">{t('timeTracker.actionsColumn')}</TableCell>
                     </TableRow>
-                  )}
-                  {days.map((day) => (
-                    <Fragment key={day.key}>
-                      {/* The day's total sits in the Duration column, so it lines
-                          up with the entry durations it adds up. */}
-                      <TableRow sx={{ bgcolor: 'action.hover' }}>
-                        <TableCell colSpan={3} sx={{ py: 0.75 }}>
-                          <Typography variant="subtitle2">
-                            {formatDay(day.entries[0].started_at)}
+                  </TableHead>
+                  <TableBody>
+                    {recorded.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={9}>
+                          <Typography variant="body2" color="text.secondary">
+                            {t('timeTracker.noEntries')}
                           </Typography>
                         </TableCell>
-                        <TableCell
-                          align="right"
-                          sx={{ py: 0.75, fontVariantNumeric: 'tabular-nums' }}
-                        >
-                          <Typography variant="subtitle2">{formatDuration(day.seconds)}</Typography>
-                        </TableCell>
-                        <TableCell colSpan={5} sx={{ py: 0.75 }} />
                       </TableRow>
-                      {day.entries.map((entry) => (
-                        <TableRow key={entry.id} hover>
-                          <TableCell sx={{ width: 40 }}>
-                            {overlapping.has(entry.id) && (
-                              <Tooltip title={t('timeTracker.overlapWarning')}>
-                                <ErrorOutlined color="error" fontSize="small" sx={{ display: 'block' }} />
-                              </Tooltip>
-                            )}
+                    )}
+                    {days.map((day) => (
+                      <Fragment key={day.key}>
+                        {/* The day's total sits in the Duration column, so it lines
+                            up with the entry durations it adds up. */}
+                        <TableRow sx={{ bgcolor: 'action.hover' }}>
+                          <TableCell colSpan={3} sx={{ py: 0.75 }}>
+                            <Typography variant="subtitle2">
+                              {formatDay(day.entries[0].started_at)}
+                            </Typography>
                           </TableCell>
-                          <TableCell>{formatStamp(entry.started_at)}</TableCell>
-                          <TableCell>{entry.ended_at ? formatStamp(entry.ended_at) : ''}</TableCell>
-                          <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                            {formatDuration(durationSeconds(entry.started_at, entry.ended_at, now))}
+                          <TableCell
+                            align="right"
+                            sx={{ py: 0.75, fontVariantNumeric: 'tabular-nums' }}
+                          >
+                            <Typography variant="subtitle2">{formatDuration(day.seconds)}</Typography>
                           </TableCell>
-                          <TableCell>{entry.board_name}</TableCell>
-                          <TableCell>{entry.card_name}</TableCell>
-                          <TableCell>
-                            <LabelChips labels={entry.labels} />
-                          </TableCell>
-                          <TableCell sx={{ whiteSpace: 'pre-wrap', minWidth: 160 }}>
-                            {entry.comment}
-                          </TableCell>
-                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                            <Tooltip title={t('timeTracker.editEntry')}>
-                              <IconButton
-                                size="small"
-                                onClick={() => { setEditingEntry(entry); setEntryDialogOpen(true) }}
-                              >
-                                <Edit fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title={t('timeTracker.deleteEntry')}>
-                              <IconButton size="small" onClick={() => setDeletingEntry(entry)}>
-                                <Delete fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          </TableCell>
+                          <TableCell colSpan={5} sx={{ py: 0.75 }} />
                         </TableRow>
-                      ))}
-                    </Fragment>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                        {day.entries.map((entry) => (
+                          <TableRow key={entry.id} hover>
+                            <TableCell sx={{ width: 40 }}>
+                              {overlapping.has(entry.id) && (
+                                <Tooltip title={t('timeTracker.overlapWarning')}>
+                                  <ErrorOutlined color="error" fontSize="small" sx={{ display: 'block' }} />
+                                </Tooltip>
+                              )}
+                            </TableCell>
+                            <TableCell>{formatStamp(entry.started_at)}</TableCell>
+                            <TableCell>{entry.ended_at ? formatStamp(entry.ended_at) : ''}</TableCell>
+                            <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                              {formatDuration(durationSeconds(entry.started_at, entry.ended_at, now))}
+                            </TableCell>
+                            <TableCell>{entry.board_name}</TableCell>
+                            <TableCell>{entry.card_name}</TableCell>
+                            <TableCell>
+                              <LabelChips labels={entry.labels} />
+                            </TableCell>
+                            <TableCell sx={{ whiteSpace: 'pre-wrap', minWidth: 160 }}>
+                              {entry.comment}
+                            </TableCell>
+                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                              <Tooltip title={t('timeTracker.editEntry')}>
+                                <IconButton
+                                  size="small"
+                                  onClick={() => { setEditingEntry(entry); setEntryDialogOpen(true) }}
+                                >
+                                  <Edit fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title={t('timeTracker.deleteEntry')}>
+                                <IconButton size="small" onClick={() => setDeletingEntry(entry)}>
+                                  <Delete fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
 
             {recorded.length > 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'right' }}>

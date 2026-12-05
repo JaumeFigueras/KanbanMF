@@ -39,8 +39,8 @@ switching between tasks is not left as a gap.
 Pausing a task
 --------------
 
-Taking a break? Click :guilabel:`Pause`, between the clock and
-:guilabel:`End`. The task ends there and its time is recorded, but it stays
+Taking a break? Click :guilabel:`Pause`, next to :guilabel:`End`. The
+task ends there and its time is recorded, but it stays
 at the top of the page under :guilabel:`Paused`, its clock standing still.
 
 When you are back, click :guilabel:`Continue`. The same task starts again as
@@ -62,15 +62,16 @@ as for :guilabel:`End`, and nothing changes: click the button again.
 Adding an entry afterwards
 --------------------------
 
-Forgot to start the clock? Click :guilabel:`Add entry` and fill in the start
-and end times, the card and a comment yourself. The start is filled in for
-you: if your last task ended less than an hour ago, it starts where that one
-ended; otherwise, an hour ago. The end is now.
+Forgot to start the clock? Click :guilabel:`Add entry` (on a phone, in the ⋮
+menu at the right of the bar) and fill in the start and end times, the card
+and a comment yourself. The start is filled in for you: if your last task
+ended less than an hour ago, it starts where that one ended; otherwise, an
+hour ago. The end is now.
 
 Editing and deleting entries
 ----------------------------
 
-Every row has a pencil to edit the entry and a bin to delete it.
+Every entry has a pencil to edit it and a bin to delete it.
 
 .. figure:: img/time-entry.png
    :alt: The Edit Time Entry dialog.
@@ -87,8 +88,15 @@ Reading the table
 -----------------
 
 Choose a :guilabel:`Year` and a :guilabel:`Month` — or
-:guilabel:`All months` — at the top right. Entries are grouped by day, newest
-first, with each day's total on its heading row.
+:guilabel:`All months` — at the top right (on a phone, at the top of the
+page). Entries are grouped by day, newest first, with each day's total on its
+heading row.
+
+On a phone the entries are a list rather than a table. Each shows its start
+and end times on its first line — only the time, as the day is in the heading
+above; the end's date too if it's on the next day — with its duration, the
+pencil and the bin. Under them come the card, the board, the labels and the
+comment.
 
 A red warning icon marks an entry that **overlaps** another one: two stretches
 of work that claim the same minutes. Edit the times of one of them to fix it.
@@ -96,10 +104,11 @@ of work that claim the same minutes. Edit the times of one of them to fix it.
 Exporting
 ---------
 
-:guilabel:`Export CSV` downloads the entries shown — the year and month you
-chose — as a spreadsheet file. It has one row per entry with the start, the
-end, the duration both as hours and minutes (``2:05``) and as decimal hours
-(``2.08``), the board, the card, the labels and the comment.
+:guilabel:`Export CSV` (on a phone, in the ⋮ menu) downloads the entries
+shown — the year and month you chose — as a spreadsheet file. It has one row
+per entry with the start, the end, the duration both as hours and minutes
+(``2:05``) and as decimal hours (``2.08``), the board, the card, the labels
+and the comment.
 
 Card and board names, and labels, can be written by anyone on a board you
 share. So that a spreadsheet never runs one as a formula, a cell that starts

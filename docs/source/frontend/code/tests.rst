@@ -249,4 +249,7 @@ The test files
    entry (card, labels and comment) from zero, at that moment rather than at
    the pause's end, and End on it leaving two rows; a pause made on another
    device found by a page opened later, and End on it leaving the entry as
-   it was, also on the server.
+   it was, also on the server. And the page at 320 px, in English and in
+   Catalan: its bar on one line, above the year; nothing wider than the
+   screen; the task, its clock, then Pause and End side by side inside the
+   strip; an entry's bin in sight.

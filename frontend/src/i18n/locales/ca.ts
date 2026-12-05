@@ -404,6 +404,7 @@ const ca = {
     labelsColumn: 'Etiquetes',
     commentColumn: 'Comentari',
     actionsColumn: 'Accions',
+    menu: 'Menú del comptador de temps',
     overlapWarning: 'Aquest registre se superposa amb un altre.',
     noEntries: "No hi ha temps registrat en aquest període.",
     loadFailed: 'No s\'han pogut carregar els teus registres de temps.',
