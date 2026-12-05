@@ -219,7 +219,7 @@ export default function ChecklistDialog({ open, onClose, checklist, onSave }: Pr
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="error">
+        <Button onClick={onClose} color="error" variant="outlined">
           {t('common.cancel')}
         </Button>
         <Button onClick={handleSave} color="success" variant="contained">

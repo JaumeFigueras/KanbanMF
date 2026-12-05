@@ -317,7 +317,7 @@ export default function ManageLabelsDialog({ open, onClose, boardId, onChanged }
           >
             {t('board.createNewLabel')}
           </Button>
-          <Button onClick={onClose}>{t('common.close')}</Button>
+          <Button onClick={onClose} variant="outlined">{t('common.close')}</Button>
         </DialogActions>
       </Dialog>
 

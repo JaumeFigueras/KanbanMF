@@ -572,7 +572,7 @@ export default function ShareBoardDialog({ open, onClose, board, numberLocale, d
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={closeRemoveConfirm} color="inherit" disabled={removing}>
+          <Button onClick={closeRemoveConfirm} color="inherit" variant="outlined" disabled={removing}>
             {t('common.cancel')}
           </Button>
           {/* It waits for the card count, so it can't be pressed before the warning shows. */}

@@ -195,7 +195,7 @@ export default function ConnectedAppsDialog({ open, onClose, numberLocale, dateF
               label={t('oauthConsent.readOnly')}
             />
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 1 }}>
-              <Button onClick={() => setEditingId(null)} disabled={busy}>{t('common.cancel')}</Button>
+              <Button onClick={() => setEditingId(null)} variant="outlined" disabled={busy}>{t('common.cancel')}</Button>
               <Button
                 variant="contained"
                 color="success"
@@ -227,7 +227,7 @@ export default function ConnectedAppsDialog({ open, onClose, numberLocale, dateF
                 sx={{ mt: 1 }}
                 action={
                   <Stack direction="row" spacing={1}>
-                    <Button size="small" onClick={() => setRevokingId(null)} disabled={busy}>
+                    <Button size="small" onClick={() => setRevokingId(null)} variant="outlined" disabled={busy}>
                       {t('common.cancel')}
                     </Button>
                     <Button size="small" color="error" variant="contained" onClick={() => revoke(grant.id)} disabled={busy}>

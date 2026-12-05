@@ -302,7 +302,7 @@ export default function ArchivedListsView({
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={closeDelete} disabled={deleting}>{t('common.cancel')}</Button>
+          <Button onClick={closeDelete} variant="outlined" disabled={deleting}>{t('common.cancel')}</Button>
           <Button onClick={handleDeleteConfirmed} color="error" variant="contained" disabled={deleting}>
             {t('common.delete')}
           </Button>

@@ -59,7 +59,7 @@ export default function DeleteBoardDialog({ open, onClose, board, onDeleted }: P
         </DialogContentText>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} disabled={saving}>
+        <Button onClick={handleClose} variant="outlined" disabled={saving}>
           {t('common.cancel')}
         </Button>
         <Button onClick={handleConfirm} color="error" variant="contained" disabled={saving}>

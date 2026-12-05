@@ -91,7 +91,7 @@ export default function StartTimeEntryDialog({ open, onClose, onStarted }: Props
         />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} color="error" disabled={saving}>
+        <Button onClick={handleClose} color="error" variant="outlined" disabled={saving}>
           {t('common.cancel')}
         </Button>
         <Button onClick={handleStart} color="success" variant="contained" disabled={saving}>

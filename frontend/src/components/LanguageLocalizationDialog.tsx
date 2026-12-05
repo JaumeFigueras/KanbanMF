@@ -192,7 +192,7 @@ export default function LanguageLocalizationDialog({
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} color="error" disabled={saving}>
+        <Button onClick={onClose} color="error" variant="outlined" disabled={saving}>
           {t('common.cancel')}
         </Button>
         <Button onClick={handleSave} color="success" variant="contained" disabled={saving}>
