@@ -270,8 +270,9 @@ they're shown one under another, as wide as the screen.
 
 Use a list's or a card's menu (☰) to :guilabel:`Restore` it to the board.
 The board's owner can also delete it permanently from the same menu; that
-can't be undone. :guilabel:`Return to Board` takes you back. While the
-archive is open, the box in the top bar searches it (see :doc:`search`).
+can't be undone. :guilabel:`Return to Board`, at the start of the bar (on a
+phone, an arrow), takes you back. While the archive is open, the box in the
+top bar searches it (see :doc:`search`).
 
 Cards and people who left the board
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

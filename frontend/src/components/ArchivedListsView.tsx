@@ -19,8 +19,10 @@ import {
   Paper,
   Toolbar,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
-import { Archive, DeleteForever, Menu as HamburgerIcon, Undo, Unarchive } from '@mui/icons-material'
+import { alpha, useTheme } from '@mui/material/styles'
+import { Archive, ArrowBack, DeleteForever, Menu as HamburgerIcon, Unarchive } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { apiFetch, loadJson } from '../api/client'
 import type { BoardListRead, CardRead } from '../types/board'
@@ -79,6 +81,8 @@ export default function ArchivedListsView({
   onOpenCard,
 }: Props) {
   const { t } = useTranslation()
+  const theme = useTheme()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
   const [archivedLists, setArchivedLists] = useState<BoardListRead[]>([])
   const [archivedCards, setArchivedCards] = useState<CardRead[]>([])
   // "Nothing archived" only once the archive is in, never while it loads
@@ -251,28 +255,49 @@ export default function ArchivedListsView({
 
   return (
     <>
+      {/* The board bar's look (its colour at 15% behind it, a line of it
+          under it), in the archive's orange. Laid over the page's own
+          background, as the archive scrolls under the bar. */}
       <AppBar
         position="fixed"
+        color="default"
         elevation={1}
-        sx={{ top: { xs: '56px', sm: '64px' }, bgcolor: 'warning.main', color: 'warning.contrastText' }}
+        sx={{
+          top: { xs: '56px', sm: '64px' },
+          bgcolor: 'background.default',
+          backgroundImage: `linear-gradient(${alpha(theme.palette.warning.main, 0.15)}, ${alpha(theme.palette.warning.main, 0.15)})`,
+          borderBottom: 1,
+          borderColor: 'warning.main',
+        }}
       >
         <Toolbar>
-          <Archive sx={{ mr: 1.5 }} />
-          <Typography variant="h6" sx={{ fontWeight: 700, mr: 1 }} noWrap>
-            {boardName}
-          </Typography>
-          <Typography variant="body2" sx={{ opacity: 0.85, mr: 2 }} noWrap>
-            — {t('board.archivedListsAndCards')}
-          </Typography>
-          <Button
-            variant="outlined"
-            startIcon={<Undo />}
-            onClick={onReturn}
-            sx={{ color: 'inherit', borderColor: 'currentColor', '&:hover': { borderColor: 'currentColor', bgcolor: 'rgba(255,255,255,0.1)' } }}
-          >
-            {t('board.returnToBoard')}
-          </Button>
-          <Box sx={{ flexGrow: 1 }} />
+          {/* Back first, where apps put it: on a phone only the arrow. */}
+          {isPhone ? (
+            <IconButton edge="start" color="inherit" aria-label={t('board.returnToBoard')} onClick={onReturn} sx={{ mr: 1 }}>
+              <ArrowBack />
+            </IconButton>
+          ) : (
+            <Button
+              variant="outlined"
+              color="inherit"
+              size="small"
+              startIcon={<ArrowBack />}
+              onClick={onReturn}
+              sx={{ mr: 2, flexShrink: 0 }}
+            >
+              {t('board.returnToBoard')}
+            </Button>
+          )}
+          <Archive sx={{ color: 'warning.main', mr: 1.5 }} />
+          {/* Where you are, then whose archive it is: each cut short, never wrapped. */}
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap>
+              {t('board.archivedListsAndCards')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.3 }} noWrap>
+              {boardName}
+            </Typography>
+          </Box>
         </Toolbar>
       </AppBar>
 

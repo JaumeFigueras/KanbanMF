@@ -7,6 +7,7 @@ import { DROPPED, SERVER_ERROR, fakeEndpoint, heldAnswer } from '../test/endpoin
 import type { Answer } from '../test/endpoints'
 import { makeBoard, makeCard, makeList } from '../test/fixtures'
 import { renderWithProviders } from '../test/render'
+import { onPhone } from '../test/phone'
 import i18n from '../i18n'
 import ArchivedListsView, { HIGHLIGHT_MS } from './ArchivedListsView'
 
@@ -202,6 +203,29 @@ describe('ArchivedListsView', () => {
       const { user, onReturn } = await renderView()
 
       await user.click(screen.getByRole('button', { name: 'Return to Board' }))
+
+      expect(onReturn).toHaveBeenCalledTimes(1)
+    })
+
+    it("names itself in its bar, after Return to Board, the board's name under it", async () => {
+      archiveServer()
+      await renderView()
+
+      const bar = screen.getByRole('banner')
+      expect(within(bar).getByRole('button', { name: 'Return to Board' })).toHaveTextContent('Return to Board')
+      expect([...bar.querySelectorAll('.MuiTypography-root')].map((line) => line.textContent))
+        .toEqual(['Archived Lists & Cards', 'Website redesign'])
+    })
+
+    it('has only an arrow to go back on a phone', async () => {
+      onPhone()
+      archiveServer()
+      const { user, onReturn } = await renderView()
+
+      const back = within(screen.getByRole('banner')).getByRole('button', { name: 'Return to Board' })
+      expect(back).toHaveTextContent('')
+      expect(within(back).getByTestId('ArrowBackIcon')).toBeInTheDocument()
+      await user.click(back)
 
       expect(onReturn).toHaveBeenCalledTimes(1)
     })
