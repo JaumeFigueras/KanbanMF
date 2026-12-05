@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
 import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
   Box,
-  Button,
   Toolbar,
   Typography,
   useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-import { ArrowBack, ExpandMore } from '@mui/icons-material'
+import { EventBusy, ExpandMore } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next'
 import { loadJson } from '../api/client'
 import { latestOnly } from '../utils/latest'
@@ -19,6 +17,7 @@ import { subscribeToNotifications, subscribeToReconnects } from '../api/ws'
 import MainAppBar from '../components/MainAppBar'
 import CardListColumn from '../components/CardListColumn'
 import LoadFailure from '../components/LoadFailure'
+import ViewBar from '../components/ViewBar'
 import type { LoadState } from '../components/LoadFailure'
 import { DEFAULT_COLOR } from '../components/ChangeBoardColorDialog'
 import { LIGHT_TINT_WEIGHT, tintColor } from '../utils/colorTint'
@@ -81,20 +80,15 @@ export default function OverdueTasks() {
         }}
       />
 
-      <Toolbar />{/* spacer for the fixed AppBar */}
-      {/* On a phone, as on the boards page: half the space above and below
-          the title, and the boards' sections 8 px from the screen's edges,
-          with their names and lists 8 px inside. */}
-      <Box sx={{ mt: { xs: 2, sm: 4 }, px: { xs: 1, sm: 3 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: { xs: 1.5, sm: 3 } }}>
-          <Button size="small" startIcon={<ArrowBack />} component={RouterLink} to="/boards">
-            {t('overdue.backToBoards')}
-          </Button>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            {t('overdue.title')}
-          </Typography>
-        </Box>
+      {/* Its icon is the one of the boards page's button that leads here. */}
+      <ViewBar backLabel={t('overdue.backToBoards')} backTo="/boards" icon={<EventBusy />} title={t('overdue.title')} />
 
+      {/* Two spacers: one per fixed bar */}
+      <Toolbar />
+      <Toolbar />
+      {/* On a phone, as on the boards page: the boards' sections 8 px from
+          the screen's edges, with their names and lists 8 px inside. */}
+      <Box sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 3 } }}>
         {load === 'failed' ? (
           <LoadFailure message={t('overdue.loadFailed')} onRetry={retryOverdue} />
         ) : load === 'loading' ? null : boards.length === 0 ? (

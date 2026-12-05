@@ -39,8 +39,8 @@ The board
    ``ChangeCardColorDialog``, ``CopyCardDialog`` (also used to extract a
    checklist item into a card), ``ArchivedListsView`` (the archive, which can
    outline one card: where a search of the archive leads; its lists one
-   under another, in one centred column, on a phone as wide as the screen,
-   where Return to Board is only an arrow), and
+   under another, in one centred column, on a phone as wide as the screen),
+   and
    ``CardListColumn``, the read-only column of the overdue and search pages,
    where each card is a link to wherever the page's ``cardLink`` says (on a
    phone, as wide as ``BoardListColumn``).
@@ -75,6 +75,10 @@ Shared pieces
    ``ColorDialogActions`` (the board, list and card colour dialogs' Reset to
    default, Cancel and Save, on one line, each with a box; on a phone Reset
    is an icon, as the three don't fit in words),
+   ``ViewBar`` (the orange bar under the top bar of the archive and the
+   overdue tasks: back first, a link or a button, then an icon and the
+   view's name, on two lines if given a subtitle; on a phone back is only an
+   arrow),
    ``LabelChips`` (a wrapping row of labels as small coloured chips, for the
    time tracker and its card picker; given a ``max``, sorted and cut short,
    with a *+N* chip for the rest),

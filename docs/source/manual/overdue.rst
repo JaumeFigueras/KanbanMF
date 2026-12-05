@@ -34,4 +34,5 @@ the same as on the board.
 Click a card to open it on its board, ready to edit — to give it a new due
 date, an end date, or whatever it needs. Each card is a link, so it can also
 be opened in a new tab, or reached with the :kbd:`Tab` key.
-:guilabel:`Back to Boards` returns to the overview.
+:guilabel:`Back to Boards`, at the start of the bar (on a phone, an arrow),
+returns to the overview.

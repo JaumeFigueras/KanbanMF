@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse } from 'msw'
 import { useLocation } from 'react-router-dom'
 import type { OverdueBoardRead } from '../types/board'
@@ -285,6 +285,16 @@ describe('OverdueTasks', () => {
 
       expect(screen.getByRole('link', { name: /Homepage layout/ })).toHaveAttribute('href', '/boards/board-1?card=card-1')
     })
+  })
+
+  it("names itself in the bar under the top bar, after Back to Boards", async () => {
+    overdueServer()
+    renderOverdue()
+    await screen.findByRole('button', { name: 'Website redesign (1)' })
+
+    const bar = screen.getAllByRole('banner').find((banner) => within(banner).queryByText('Overdue Tasks'))!
+    expect(within(bar).getByRole('link', { name: 'Back to Boards' })).toBeInTheDocument()
+    expect(within(bar).getByTestId('EventBusyIcon')).toBeInTheDocument()
   })
 
   // 6V: it was a button, which can't open in a new tab.

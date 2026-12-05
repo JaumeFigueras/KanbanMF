@@ -335,6 +335,9 @@ def overdue(s: Shooter) -> None:
     while closed.count():
         closed.first.click()
         s.page.wait_for_timeout(300)
+    # Opening the last section scrolls the page; a full-page shot taken
+    # there draws the fixed bars down the page, over the first section.
+    s.page.evaluate("window.scrollTo(0, 0)")
     s.settle(900)
     s.save("overdue", full_page=True)
 
