@@ -13,6 +13,7 @@ import {
   FormControl,
   FormControlLabel,
   IconButton,
+  InputAdornment,
   InputLabel,
   MenuItem,
   Select,
@@ -311,37 +312,41 @@ export default function EmailNotificationDialog({ open, onClose, board }: Props)
               </Box>
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Checkbox
-                checked={overdueRepeatEnabled}
-                onChange={(e) => handleToggleOverdueRepeat(e.target.checked)}
-                slotProps={{
-                  input: { 'aria-label': `${t('boards.overdueRepeatPrefix')} … ${t('boards.overdueRepeatSuffix')}` },
-                }}
-                sx={{ p: 0 }}
+            {/* The checkbox's label wraps on its own; the number is a field
+                of its own under it, lined up with the label's text. */}
+            <Box>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={overdueRepeatEnabled}
+                    onChange={(e) => handleToggleOverdueRepeat(e.target.checked)}
+                  />
+                }
+                label={t('boards.overdueRepeat')}
               />
-              <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
-                {t('boards.overdueRepeatPrefix')}
-              </Typography>
-              <TextField
-                size="small"
-                type="number"
-                value={overdueRepeat}
-                onChange={(e) => setOverdueRepeat(e.target.value)}
-                onBlur={handleOverdueBlur}
-                disabled={!overdueRepeatEnabled}
-                slotProps={{ htmlInput: { min: 1, 'aria-label': t('boards.overdueRepeatDays') } }}
-                sx={{ width: 90 }}
-              />
-              <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
-                {t('boards.overdueRepeatSuffix')}
-              </Typography>
+              <Box sx={{ pl: 4, mt: 1 }}>
+                <TextField
+                  size="small"
+                  type="number"
+                  label={t('boards.overdueRepeatDays')}
+                  value={overdueRepeat}
+                  onChange={(e) => setOverdueRepeat(e.target.value)}
+                  onBlur={handleOverdueBlur}
+                  disabled={!overdueRepeatEnabled}
+                  helperText={t('boards.overdueRepeatHint')}
+                  slotProps={{
+                    htmlInput: { min: 1 },
+                    input: { endAdornment: <InputAdornment position="end">{t('boards.overdueRepeatUnit')}</InputAdornment> },
+                  }}
+                  fullWidth
+                />
+              </Box>
             </Box>
           </Stack>
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose}>{t('common.close')}</Button>
+        <Button onClick={handleClose} variant="outlined">{t('common.close')}</Button>
       </DialogActions>
     </Dialog>
   )

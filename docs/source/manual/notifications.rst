@@ -40,11 +40,11 @@ closes it.
    remove it. A number with decimals isn't added: the field says *Whole days
    only*.
 
-:guilabel:`Send e-mails daily past … days the due date`
-   Tick it and enter a number to keep getting a reminder every day once a
-   card is that many days overdue, until it is finished. The number is saved
-   when you leave the field. It must be a whole number, 1 or more; anything
-   else puts back the number you had.
+:guilabel:`Keep reminding me every day about overdue cards`
+   Tick it and enter a number in :guilabel:`Days overdue`, under it, to keep
+   getting a reminder every day once a card is that many days overdue, until
+   it is finished. The number is saved when you leave the field. It must be a
+   whole number, 1 or more; anything else puts back the number you had.
 
 Which cards you are reminded about
 ----------------------------------

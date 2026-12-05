@@ -64,7 +64,7 @@ const enabledBox = () => screen.getByRole('checkbox', { name: 'E-mail me about m
 const hourSelect = () => screen.getByRole('combobox', { name: 'Notification hour' })
 const weekday = (name: string) => screen.getByRole('button', { name })
 const offsetField = () => screen.getByRole('spinbutton', { name: 'Notify these days before/after the due date' })
-const repeatBox = () => screen.getByRole('checkbox', { name: 'Send e-mails daily past … days the due date' })
+const repeatBox = () => screen.getByRole('checkbox', { name: 'Keep reminding me every day about overdue cards' })
 const repeatField = () => screen.getByRole('spinbutton', { name: 'Days overdue' })
 const dayChip = (label: string) => screen.getByRole('button', { name: label })
 
@@ -121,7 +121,7 @@ describe('EmailNotificationDialog', () => {
       await loaded()
       expect(enabledBox()).not.toBeChecked()
       expect(screen.queryByRole('combobox', { name: 'Notification hour' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('checkbox', { name: 'Send e-mails daily past … days the due date' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('checkbox', { name: 'Keep reminding me every day about overdue cards' })).not.toBeInTheDocument()
     })
 
     it('offers nothing to change until the settings have loaded', async () => {
