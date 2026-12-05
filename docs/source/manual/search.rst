@@ -78,7 +78,7 @@ Archived cards have searches of their own, so that they never clutter the
 everyday ones:
 
 A board's archive
-   Open the board's :guilabel:`Archive` view: the box in the top bar
+   Open the board's :guilabel:`Archived Lists & Cards`: the box in the top bar
    becomes :guilabel:`Search this board's archive`. It finds the board's
    archived cards and the cards of its archived lists. Clicking a result
    takes you back to the archive view, where the card is outlined for a few

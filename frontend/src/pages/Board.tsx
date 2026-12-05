@@ -1138,13 +1138,13 @@ export default function Board() {
           {!isPhone && (
             <Button
               variant="outlined"
-              color="error"
+              color="warning"
               startIcon={<Archive />}
               size="small"
               sx={{ ml: 1 }}
               onClick={() => setShowArchive(true)}
             >
-              {t('board.archive')}
+              {t('board.archivedListsAndCards')}
             </Button>
           )}
           <Box sx={{ flexGrow: 1 }} />
@@ -1196,7 +1196,7 @@ export default function Board() {
         {isPhone && (
           <MenuItem onClick={() => { closeBoardMenu(); setShowArchive(true) }}>
             <ListItemIcon><Archive fontSize="small" /></ListItemIcon>
-            <ListItemText>{t('board.archive')}</ListItemText>
+            <ListItemText>{t('board.archivedListsAndCards')}</ListItemText>
           </MenuItem>
         )}
         {!isTemplate && (

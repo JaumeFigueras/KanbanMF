@@ -128,7 +128,7 @@ export default function ArchivedListsView({
     return () => clearTimeout(handle)
   }, [highlightShown])
 
-  // One column per list — archived lists first (red header), then any
+  // One column per list — archived lists first (orange header), then any
   // list whose own cards were archived individually while it stayed active
   // (plain header) — same column shape and card face as the live board.
   const columns = useMemo<ListColumn[]>(() => {
@@ -254,7 +254,7 @@ export default function ArchivedListsView({
       <AppBar
         position="fixed"
         elevation={1}
-        sx={{ top: { xs: '56px', sm: '64px' }, bgcolor: 'error.main', color: 'white' }}
+        sx={{ top: { xs: '56px', sm: '64px' }, bgcolor: 'warning.main', color: 'warning.contrastText' }}
       >
         <Toolbar>
           <Archive sx={{ mr: 1.5 }} />
@@ -268,7 +268,7 @@ export default function ArchivedListsView({
             variant="outlined"
             startIcon={<Undo />}
             onClick={onReturn}
-            sx={{ color: 'white', borderColor: 'white', '&:hover': { borderColor: 'white', bgcolor: 'rgba(255,255,255,0.1)' } }}
+            sx={{ color: 'inherit', borderColor: 'currentColor', '&:hover': { borderColor: 'currentColor', bgcolor: 'rgba(255,255,255,0.1)' } }}
           >
             {t('board.returnToBoard')}
           </Button>
@@ -383,7 +383,7 @@ export default function ArchivedListsView({
                 borderRadius: 2,
                 overflow: 'hidden',
                 border: column.archived
-                  ? (theme) => `1px solid ${theme.palette.mode === 'dark' ? 'rgba(211, 47, 47, 0.35)' : '#ffcdd2'}`
+                  ? (theme) => `1px solid ${theme.palette.mode === 'dark' ? 'rgba(237, 108, 2, 0.35)' : '#ffe0b2'}`
                   : undefined,
               }}
             >
@@ -394,7 +394,7 @@ export default function ArchivedListsView({
                   px: 1.5,
                   py: 0.75,
                   ...(column.archived
-                    ? { bgcolor: 'error.main', color: 'white' }
+                    ? { bgcolor: 'warning.main', color: 'warning.contrastText' }
                     : { borderBottom: 1, borderColor: 'divider' }),
                 }}
               >
@@ -405,7 +405,7 @@ export default function ArchivedListsView({
                   <IconButton
                     size="small"
                     aria-label={t('board.listMenuNamed', { name: column.listName })}
-                    sx={{ color: 'white' }}
+                    color="inherit"
                     onClick={(e) => openMenu(e, { type: 'list', id: column.listId, listId: column.listId, name: column.listName })}
                   >
                     <HamburgerIcon sx={{ fontSize: 20 }} />

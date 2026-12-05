@@ -304,7 +304,6 @@ const en = {
     sortAlphaAsc: 'Alphabetically (A-Z)',
     sortAlphaDesc: 'Alphabetically (Z-A)',
     sortCustom: 'Custom order',
-    archive: 'Archive',
     archivedListsAndCards: 'Archived Lists & Cards',
     returnToBoard: 'Return to Board',
     noArchivedLists: 'No archived lists.',

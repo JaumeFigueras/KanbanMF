@@ -361,7 +361,7 @@ def search(s: Shooter) -> None:
 @shot
 def search_archive(s: Shooter) -> None:
     s.open_board()
-    s.button("board.archive").click()
+    s.button("board.archivedListsAndCards").click()
     s.settle(900)
     box = s.labelled("search.boardArchive")
     box.fill(SEARCH_WORDS[s.lang]["archive"])
@@ -452,7 +452,7 @@ def labels(s: Shooter) -> None:
 @shot
 def archive_view(s: Shooter) -> None:
     s.open_board()
-    s.button("board.archive").click()
+    s.button("board.archivedListsAndCards").click()
     s.settle(900)
     s.save("archive-view")
 
@@ -577,7 +577,7 @@ def card_replaced(s: Shooter) -> None:
     s.settle()
     s.escape()
     s.open_board()
-    s.button("board.archive").click()
+    s.button("board.archivedListsAndCards").click()
     s.settle(900)
     replaced = s.page.locator(".MuiCard-root", has=s.page.get_by_text(s.t("board.replaced"), exact=True)).first
     # Its menu is named after the card, whose name isn't known here: the

@@ -165,14 +165,14 @@ describe('ArchivedListsView', () => {
     // Archived on its own from a list that has gone since.
     const STRAY = makeCard({ id: 'card-5', list_id: 'list-gone', name: 'Stray', is_archived: true })
 
-    it('shows the archived lists first, in red, with their cards, then each list whose cards were archived on their own', async () => {
+    it('shows the archived lists first, in orange, with their cards, then each list whose cards were archived on their own', async () => {
       fakeEndpoint('get', '/api/v1/boards/:boardId/lists/archived', () => HttpResponse.json([OLD_IDEAS, EMPTY]))
       fakeEndpoint('get', '/api/v1/boards/:boardId/cards/archived', () => HttpResponse.json([FOOTER, BLOG, REPLACED, STRAY]))
       await renderView()
 
       expect(columnNames()).toEqual(['Old ideas', 'Empty ideas', 'To do', ''])
-      expect(columnOf('Old ideas').firstElementChild).toHaveStyle({ backgroundColor: '#d32f2f' })
-      expect(columnOf('To do').firstElementChild).not.toHaveStyle({ backgroundColor: '#d32f2f' })
+      expect(columnOf('Old ideas').firstElementChild).toHaveStyle({ backgroundColor: '#ed6c02' })
+      expect(columnOf('To do').firstElementChild).not.toHaveStyle({ backgroundColor: '#ed6c02' })
       expect(within(columnOf('Old ideas')).getByText('Blog')).toBeInTheDocument()
       expect(within(columnOf('Empty ideas')).getByText('No cards in this list.')).toBeInTheDocument()
       expect(within(columnOf('To do')).getAllByText(/^(Footer links|Hero)$/).map((e) => e.textContent)).toEqual(['Footer links', 'Hero'])

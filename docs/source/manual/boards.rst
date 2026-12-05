@@ -173,7 +173,7 @@ The bar under the board's name holds:
    How the cards are ordered in every list of the board — see
    :ref:`manual-sorting`.
 
-:guilabel:`Archive`
+:guilabel:`Archived Lists & Cards`
    The board's archived lists and cards — see :ref:`manual-archive`.
 
 The menu (☰) at the right of the bar has your :guilabel:`E-Mail notification`
@@ -258,10 +258,10 @@ in this browser.
 Archived lists and cards
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-:guilabel:`Archive` in the board's bar (on a phone, in its ⋮ menu) shows what
-has been archived on the board: archived lists, with their cards, and
-archived cards from lists that are still on the board. On a phone they're
-shown one under another, as wide as the screen.
+:guilabel:`Archived Lists & Cards` in the board's bar (on a phone, in its ⋮
+menu) shows what has been archived on the board: archived lists, with their
+cards, and archived cards from lists that are still on the board. On a phone
+they're shown one under another, as wide as the screen.
 
 .. figure:: img/archive-view.png
    :alt: The Archived Lists & Cards view.

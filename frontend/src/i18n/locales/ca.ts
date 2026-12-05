@@ -303,7 +303,6 @@ const ca = {
     sortAlphaAsc: 'Alfabèticament (A-Z)',
     sortAlphaDesc: 'Alfabèticament (Z-A)',
     sortCustom: 'Ordre personalitzat',
-    archive: 'Arxiu',
     archivedListsAndCards: 'Llistes i targetes arxivades',
     returnToBoard: 'Torna al tauler',
     noArchivedLists: 'No hi ha llistes arxivades.',

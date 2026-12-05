@@ -663,7 +663,7 @@ describe('Board', () => {
       await within(column('To do')).findByRole('alert')
       server.recover('cards:list-1')
 
-      await user.click(screen.getByRole('button', { name: 'Archive' }))
+      await user.click(screen.getByRole('button', { name: 'Archived Lists & Cards' }))
       await user.click(await screen.findByRole('button', { name: 'Return to Board' }))
 
       await screen.findByText('Homepage layout')
@@ -861,7 +861,7 @@ describe('Board', () => {
       fakeEndpoint('get', '/api/v1/boards/:boardId/lists/archived', () => HttpResponse.json([]))
       fakeEndpoint('get', '/api/v1/boards/:boardId/cards/archived', () => HttpResponse.json([]))
       const { user } = await renderBoard()
-      await user.click(screen.getByRole('button', { name: 'Archive' }))
+      await user.click(screen.getByRole('button', { name: 'Archived Lists & Cards' }))
       server.archived('card-list-1')
 
       await user.click(await screen.findByRole('button', { name: 'Return to Board' }))
@@ -1662,7 +1662,7 @@ describe('Board', () => {
 
   describe('the board menu', () => {
     // The bar's buttons, in the order the bar shows them on a computer.
-    const BAR_BUTTONS = ['Add List', 'Labels', 'Sort cards', 'Archive']
+    const BAR_BUTTONS = ['Add List', 'Labels', 'Sort cards', 'Archived Lists & Cards']
 
     async function openBoardMenu(user: UserEvent) {
       await user.click(screen.getByRole('button', { name: 'Board menu' }))
@@ -1700,7 +1700,7 @@ describe('Board', () => {
       it.each([
         ['Add List', async () => { await screen.findByRole('dialog', { name: 'Create a new List' }) }],
         ['Labels', async () => { await within(await screen.findByRole('dialog', { name: 'Labels' })).findByText('Urgent') }],
-        ['Archive', async () => { await screen.findByText('Old hero') }],
+        ['Archived Lists & Cards', async () => { await screen.findByText('Old hero') }],
       ])('opens from %s what the button opens on a computer', async (entry, opened) => {
         onPhone()
         boardServer()
@@ -1729,7 +1729,7 @@ describe('Board', () => {
         expect(screen.getByRole('button', { name: 'Board menu' })).toHaveFocus()
       })
 
-      it('holds only Add List and Archive on a template', async () => {
+      it('holds only Add List and Archived Lists & Cards on a template', async () => {
         onPhone()
         boardServer()
         fakeEndpoint('get', '/api/v1/boards/:boardId', () => HttpResponse.json({ ...BOARD, is_template: true }))
@@ -1737,7 +1737,7 @@ describe('Board', () => {
         const { user } = renderBoardAt('/boards/board-1')
         await waitFor(() => expect(listOrder()).toEqual(['To do', 'Doing']))
 
-        expect(entries(await openBoardMenu(user))).toEqual(['Add List', 'Archive'])
+        expect(entries(await openBoardMenu(user))).toEqual(['Add List', 'Archived Lists & Cards'])
       })
     })
 

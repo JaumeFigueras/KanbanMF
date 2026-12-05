@@ -47,9 +47,9 @@ export default function ArchivedBoardCard({ board, numberLocale, dateFormat, onR
         display: 'flex',
         flexDirection: 'column',
         bgcolor: (theme) =>
-          theme.palette.mode === 'dark' ? 'rgba(211, 47, 47, 0.14)' : '#ffebee',
+          theme.palette.mode === 'dark' ? 'rgba(237, 108, 2, 0.14)' : '#fff3e0',
         border: (theme) =>
-          `1px solid ${theme.palette.mode === 'dark' ? 'rgba(211, 47, 47, 0.35)' : '#ffcdd2'}`,
+          `1px solid ${theme.palette.mode === 'dark' ? 'rgba(237, 108, 2, 0.35)' : '#ffe0b2'}`,
         boxShadow: 'none',
       }}
     >
@@ -72,7 +72,7 @@ export default function ArchivedBoardCard({ board, numberLocale, dateFormat, onR
               height: 28,
               fontSize: '0.65rem',
               fontWeight: 700,
-              bgcolor: 'error.main',
+              bgcolor: 'warning.main',
             }}
           >
             {ownerLabel}
