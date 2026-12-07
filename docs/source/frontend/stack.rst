@@ -677,7 +677,7 @@ all through the app's own address, as in production. The callback is a
 answered by the test (``page.route``), which reads the code from it, so
 nothing leaves the computer.
 
-``make test-e2e-cov`` takes its coverage from the browser: Chromium records
+``make test e2e cov`` takes its coverage from the browser: Chromium records
 the code each page runs (V8 coverage, taken before each ``goto`` or reload
 too, which would throw it away), and ``e2e/coverage.mjs`` maps it back to
 ``frontend/src`` through the build's source maps, with the tools Vitest's

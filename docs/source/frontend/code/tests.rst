@@ -139,7 +139,7 @@ failures elsewhere.
    - ``make_board``: a board made through the API, with its lists and their
      cards, in that order.
 
-   With ``E2E_COVERAGE`` set (``make test-e2e-cov``) the build has source
+   With ``E2E_COVERAGE`` set (``make test e2e cov``) the build has source
    maps, and each page's V8 coverage goes to ``test-results/coverage/``.
 
 ``dragging.py``
@@ -170,7 +170,7 @@ failures elsewhere.
    what happens on the page.
 
 ``coverage.mjs``
-   Run by ``make test-e2e-cov`` after the tests: maps the V8 coverage the
+   Run by ``make test e2e cov`` after the tests: maps the V8 coverage the
    pages left back to ``frontend/src`` through the build's source maps,
    prints each file below 100 % with the lines never run, then the total,
    and writes the merged data to ``test-results/coverage/coverage-final.json``.

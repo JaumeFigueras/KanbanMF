@@ -1,5 +1,5 @@
 // The line coverage of the app's own code that an end-to-end run reached in
-// the browser, for `make test-e2e-cov`: the V8 coverage each page left in
+// the browser, for `make test e2e cov`: the V8 coverage each page left in
 // test-results/coverage/ (see conftest.py), mapped back to frontend/src
 // through the build's source maps by ast-v8-to-istanbul, as Vitest's own
 // coverage does. Prints each file below 100 % with its lines never run, and

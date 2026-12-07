@@ -122,18 +122,22 @@ There are three suites, each run from the repo root with `make` (no virtualenv a
 needs the dev servers or your database: they start throwaway PostgreSQL servers of their own, or fake the backend.
 
 ```bash
+# All three, in this order, stopping at the first suite with a failing test
+make test                                  # every suite
+make test cov                              # with each one's coverage report (only when every test passed)
+
 # Backend: pytest, on throwaway PostgreSQL databases
-make test                          # the whole suite
-make test TEST_ARGS="-x -k oauth"  # extra pytest arguments
-make test-cov                      # with coverage: HTML report in backend/test/coverage-reports/ (gitignored)
+make test backend                          # the whole suite
+make test backend TEST_ARGS="-x -k oauth"  # extra pytest arguments (TEST_ARGS needs one suite named)
+make test backend cov                      # with coverage: HTML report in backend/coverage-reports/ (gitignored)
 
 # Frontend: Vitest, in jsdom, with the backend faked (MSW)
-make test-frontend                 # or, from frontend/, npm test
-make test-frontend-cov             # with coverage: HTML report in frontend/coverage-reports/ (gitignored)
+make test frontend                         # or, from frontend/, npm test
+make test frontend cov                     # with coverage: HTML report in frontend/coverage-reports/ (gitignored)
 
 # End to end: pytest and Playwright, the production build in Chromium, against a backend each run starts
-make test-e2e                      # about three minutes; HEADED=1 shows the browser
-make test-e2e-cov                  # then the lines of frontend/src the browser ran
+make test e2e                              # about three minutes; HEADED=1 shows the browser
+make test e2e cov                          # then the lines of frontend/src the browser ran
 ```
 
 The backend and end-to-end suites need the PostgreSQL server binaries (`pg_ctl`) on this machine, and the

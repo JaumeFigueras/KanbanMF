@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """The end-to-end tests' harness: the real frontend, in Chromium, against the
-real backend and a real database. Run them with ``make test-e2e``.
+real backend and a real database. Run them with ``make test e2e``.
 
 Each run starts everything it needs itself, on this computer and on free
 ports, and throws it all away at the end. Nothing has to be running first,
@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 RESULTS = Path(__file__).parent / "test-results"
-# With E2E_COVERAGE set (make test-e2e-cov), each page's V8 coverage goes
+# With E2E_COVERAGE set (make test e2e cov), each page's V8 coverage goes
 # here, with the build it ran, for coverage.mjs to map back to the .tsx files.
 COVERAGE = RESULTS / "coverage" if os.environ.get("E2E_COVERAGE") else None
 

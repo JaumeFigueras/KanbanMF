@@ -20,25 +20,33 @@ development servers or your database:
      - Command
      - What it runs
    * - Backend
-     - ``make test``
+     - ``make test backend``
      - pytest, calling the FastAPI app, on throw-away PostgreSQL databases
    * - Frontend
-     - ``make test-frontend``
+     - ``make test frontend``
      - Vitest: the components, pages and helpers in jsdom, with the backend
        faked
    * - End to end
-     - ``make test-e2e``
+     - ``make test e2e``
      - pytest and Playwright: the production build in Chromium, against a
        backend and a database that each run starts and throws away
+
+``make test`` runs all three, in that order, and stops at the first suite
+with a failing test; ``make test cov`` does the same with each suite's
+coverage report, and ``make test backend cov`` one suite's. The words after
+``test`` can come in any order. A coverage report is only written when
+every test passed. ``TEST_ARGS`` goes to one suite's test runner (pytest or
+Vitest), so it needs that suite named: ``make test TEST_ARGS=...`` alone
+stops with an error.
 
 The backend
 ~~~~~~~~~~~
 
 .. code-block:: bash
 
-   make test                        # the whole suite
-   make test TEST_ARGS="-x -k oauth"   # extra pytest arguments: stop at the first failure, only matching tests
-   make test-cov                    # the same, with a coverage report
+   make test backend                            # the whole suite
+   make test backend TEST_ARGS="-x -k oauth"    # extra pytest arguments: stop at the first failure, only matching tests
+   make test backend cov                        # the same, with a coverage report
 
 or, from ``backend/`` with the virtualenv active, ``python3 -m pytest ./test``
 with whatever options you like.
@@ -49,9 +57,9 @@ database, so tests can't leak into each other or into your development data.
 That needs the PostgreSQL server binaries (``pg_ctl``) installed on the
 machine, which :doc:`development` already does.
 
-``make test-cov`` prints the files that aren't fully covered and writes a
-browsable report to ``backend/test/coverage-reports/index.html``; the
-directory is gitignored.
+``make test backend cov`` prints the files that aren't fully covered, with
+the lines no test ran, and writes a browsable report to
+``backend/coverage-reports/index.html``; the directory is gitignored.
 
 The tests are organised like the code: ``test/model/`` for model-level
 behaviour, ``test/schemas/`` for validation, and ``test/api/`` for the
@@ -70,9 +78,9 @@ The frontend
 
 .. code-block:: bash
 
-   make test-frontend                                     # the whole suite
-   make test-frontend TEST_ARGS="src/utils -t sortCards"  # extra Vitest arguments: only these files, only tests whose names match
-   make test-frontend-cov                                 # the same, with a coverage report
+   make test frontend                                     # the whole suite
+   make test frontend TEST_ARGS="src/utils -t sortCards"  # extra Vitest arguments: only these files, only tests whose names match
+   make test frontend cov                                 # the same, with a coverage report
 
 or, from ``frontend/``:
 
@@ -89,7 +97,7 @@ file sits next to the file it tests, as ``<name>.test.ts`` or
 Every test runs in the ``Europe/Madrid`` time zone, whatever the machine's,
 because due dates and the time tracker depend on it.
 
-``make test-frontend-cov`` prints the files that aren't fully covered and
+``make test frontend cov`` prints the files that aren't fully covered and
 writes a browsable report to ``frontend/coverage-reports/index.html``; the
 directory is gitignored.
 
@@ -98,10 +106,10 @@ End to end
 
 .. code-block:: bash
 
-   make test-e2e                          # the whole suite, in Chromium, out of sight
-   make test-e2e TEST_ARGS="-x -k sign"   # extra pytest arguments
-   make test-e2e HEADED=1                 # shows the browser, slowed down to follow
-   make test-e2e-cov                      # the same, then the lines of frontend/src the browser ran
+   make test e2e                          # the whole suite, in Chromium, out of sight
+   make test e2e TEST_ARGS="-x -k sign"   # extra pytest arguments
+   make test e2e HEADED=1                 # shows the browser, slowed down to follow
+   make test e2e cov                      # the same, then the lines of frontend/src the browser ran
 
 These tests use the real application, in Chromium. Each run starts
 everything it needs, from this working copy and on free ports, and throws it
@@ -135,7 +143,7 @@ and gitignored) holds what you need to see why:
   ``<test name>-2.zip``.
 - ``backend.log`` and ``frontend.log``, the two servers' output.
 
-``make test-e2e-cov`` builds the frontend with source maps and unminified,
+``make test e2e cov`` builds the frontend with source maps and unminified,
 has Chromium record the code each page runs, and maps that back to
 ``frontend/src``. It prints each file below 100 % with the lines no test
 reached, then the total; the merged data, in Istanbul's format, stays in
