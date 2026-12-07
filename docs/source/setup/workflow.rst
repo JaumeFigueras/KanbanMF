@@ -140,7 +140,8 @@ and gitignored) holds what you need to see why:
   screenshot, the page's DOM, its console and its network requests. Open it
   with ``.venv/bin/playwright show-trace e2e/test-results/<test name>.zip``.
   A test with a second browser leaves that one's trace as
-  ``<test name>-2.zip``.
+  ``<test name>-2.zip``. A ``/`` in a test's name (a parametrised test's
+  name carries its parameters) becomes ``_`` in the file's.
 - ``backend.log`` and ``frontend.log``, the two servers' output.
 
 ``make test e2e cov`` builds the frontend with source maps and unminified,

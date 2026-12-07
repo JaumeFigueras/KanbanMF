@@ -261,7 +261,7 @@ async def update_list_order(
     for lid in body.list_ids:
         if lid not in valid_ids:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"List {lid} does not belong to this board or has been deleted",
             )
 

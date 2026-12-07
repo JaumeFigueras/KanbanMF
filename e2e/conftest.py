@@ -261,6 +261,9 @@ def _take_coverage(cdp) -> list:
 
 
 def _close_context(context, request, browser_errors, trace):
+    # A parametrised test's name carries its parameters, which may hold a "/"
+    # (a path, a "Change / Remove" label): in a file name it would be a folder.
+    trace = trace.replace("/", "_")
     for number, (page, cdp, taken) in enumerate(_coverage_sessions.pop(context, [])):
         if not page.is_closed():
             taken.extend(_take_coverage(cdp))

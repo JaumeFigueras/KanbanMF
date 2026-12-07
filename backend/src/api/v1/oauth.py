@@ -228,7 +228,7 @@ async def approve(
     try:
         redirect_to = await approve_request(request, current_user, body.board_ids, body.read_only, db)
     except ValueError as error:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
     return ConsentResult(redirect_to=redirect_to)
 
 
@@ -287,7 +287,7 @@ async def update_grant(
         try:
             selected = await check_board_selection(body.board_ids, current_user, db)
         except ValueError as error:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
         grant.boards = [McpGrantBoard(board_id=board_id) for board_id in selected]
     if body.read_only is not None:
         grant.read_only = body.read_only

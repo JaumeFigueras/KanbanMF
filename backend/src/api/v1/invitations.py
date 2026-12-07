@@ -91,7 +91,7 @@ async def create_board_invitation(
     if existing_user is not None:
         if existing_user.id == board.owner_id:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="The owner already has access to this board",
             )
         share_result = await db.execute(

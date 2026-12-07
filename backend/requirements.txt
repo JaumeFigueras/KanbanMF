@@ -30,6 +30,10 @@ psycopg[binary]>=3.2
 websockets>=16.0
 sqlalchemy>=2.0.51
 fastapi>=0.138.1
+# Starlette 0.48 added the RFC 9110 status names the routes use
+# (HTTP_422_UNPROCESSABLE_CONTENT, HTTP_413_CONTENT_TOO_LARGE); FastAPI on its
+# own would accept an older Starlette, without them.
+starlette>=0.48.0
 pytest-asyncio>=0.26.0
 alembic>=1.18.5
 pydantic>=2.13.4

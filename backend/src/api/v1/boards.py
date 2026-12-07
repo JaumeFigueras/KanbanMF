@@ -595,7 +595,7 @@ async def create_board_share(
 
     if body.user_id == board.owner_id:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="The owner already has access to this board",
         )
 

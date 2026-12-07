@@ -98,7 +98,7 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired invitation")
         if invited_email != body.email.lower():
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="The e-mail doesn't match the invitation",
             )
 

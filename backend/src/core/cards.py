@@ -276,7 +276,7 @@ async def update_card(
         and effective_start_at > effective_end_at
     ):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Start date cannot be after end date.",
         )
 
@@ -360,7 +360,7 @@ async def set_card_order(
     for cid in card_ids:
         if cid not in valid_ids:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Card {cid} does not belong to this list or has been deleted",
             )
 

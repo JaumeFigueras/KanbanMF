@@ -242,7 +242,7 @@ async def upload_my_avatar(
     data = await file.read(MAX_AVATAR_SIZE_BYTES + 1)
 
     if len(data) > MAX_AVATAR_SIZE_BYTES:
-        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File exceeds 100 KB limit")
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="File exceeds 100 KB limit")
 
     mime_type = _detect_mime(data)
     if mime_type is None or mime_type not in _ALLOWED_MIME:

@@ -476,7 +476,7 @@ async def update_time_entry(
     ended_at = body.ended_at if body.ended_at is not None else entry.ended_at
     if ended_at is not None and ended_at <= started_at:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="End time must be after start time.",
         )
 

@@ -101,7 +101,7 @@ async def update_label_order(
     labels = {lbl.id: lbl for lbl in result.scalars().all()}
     if set(body.label_ids) != set(labels.keys()):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="label_ids must list every label on this board exactly once.",
         )
     for position, label_id in enumerate(body.label_ids):

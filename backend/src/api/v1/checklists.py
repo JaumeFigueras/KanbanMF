@@ -82,7 +82,7 @@ async def update_checklist_order(
     checklists = {c.id: c for c in result.scalars().all()}
     if set(body.checklist_ids) != set(checklists.keys()):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="checklist_ids must list every checklist on this card exactly once.",
         )
     for position, checklist_id in enumerate(body.checklist_ids):
@@ -178,7 +178,7 @@ async def update_checklist_item_order(
     items = {i.id: i for i in checklist.items}
     if set(body.item_ids) != set(items.keys()):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="item_ids must list every item in this checklist exactly once.",
         )
     for position, item_id in enumerate(body.item_ids):
